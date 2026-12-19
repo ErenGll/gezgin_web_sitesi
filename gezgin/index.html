@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gezgin — Rota ve Mekan Keşfi</title>
+    <link rel="icon" type="image/jpeg" href="gezgin icon.jpg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="style.css">
+
+    <script>
+        if (localStorage.getItem('gezgin_auth') !== 'true') {
+            window.location.replace('login.html');
+        }
+    </script>
+
+    <style>
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--ink);
+        }
+
+        /* ================= Koyu Mod Özel İnce Ayar Tokenları ================= */
+        body.dark-theme {
+            --panel-bg: #141b28;
+            --panel-elevated: #1b2436;
+            --input-bg: #0e1420;
+            --input-border: #27354d;
+            --glass-bg: rgba(20, 27, 40, 0.88);
+            --glass-border: rgba(148, 163, 184, 0.20);
+            --glass-bottom: #0a0f18;
+            --amber-bg: rgba(251, 191, 36, 0.16);
+            --danger: #f87171;
+            --danger-bg: rgba(248, 113, 113, 0.14);
+        }
+
+        body.light-theme {
+            --panel-bg: var(--surface);
+            --panel-elevated: var(--surface-2);
+            --input-bg: var(--surface-2);
+            --input-border: var(--border);
+            --glass-bg: rgba(255, 255, 255, 0.94);
+            --glass-border: var(--border);
+            --glass-bottom: var(--border);
+            --amber-bg: #fef3c7;
+            --danger: #ef4444;
+            --danger-bg: #fee2e2;
+        }
+
+        .dashboard {
+            display: flex;
+            height: 100dvh;
+            width: 100vw;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ================= Kompakt Dokunsal Sol Panel ================= */
+        .sidebar {
+            width: 300px;
+            min-width: 290px;
+            height: 100%;
+            background: var(--panel-bg);
+            border-right: 2px solid var(--border);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+        }
+
+        body.dark-theme .sidebar {
+            border-right-color: #243147;
+            box-shadow: 6px 0 32px rgba(0, 0, 0, 0.42);
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 14px;
+            border-bottom: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        body.dark-theme .sidebar-header {
+            border-bottom-color: #202c40;
+            background: linear-gradient(180deg, rgba(56, 189, 248, 0.05) 0%, transparent 100%);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--ink);
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            object-fit: cover;
+            border: 2px solid var(--border);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        body.dark-theme .brand-icon {
+            border-color: rgba(148, 163, 184, 0.25);
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.22);
+        }
+
+        .brand:hover .brand-icon { transform: scale(1.04); }
+
+        .brand-text h2 {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: var(--ink);
+            line-height: 1.1;
+        }
+
+        .brand-text span {
+            font-size: 10.5px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .header-actions { display: flex; align-items: center; gap: 6px; }
+
+        .icon-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 11px;
+            border: 2px solid var(--border);
+            border-bottom-width: 3px;
+            background: var(--panel-elevated);
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        body.dark-theme .icon-btn {
+            border-color: #293852;
+            color: #fbbf24;
+        }
+
+        .icon-btn:hover { border-color: var(--amber); color: var(--amber); transform: translateY(-1px); }
+        .icon-btn:active { transform: translateY(1px); border-bottom-width: 2px; }
+        .mobile-close-sidebar { display: none; }
+
+        /* ================= Arama Paneli ================= */
+        .search-panel {
+            padding: 13px 14px;
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        body.dark-theme .search-panel { border-bottom-color: #202c40; }
+
+        .route-inputs-wrap {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .input-box {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            position: relative;
+        }
+
+        .label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .input-box label {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+
+        .btn-swap-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 99px;
+            border: 1.5px solid var(--border);
+            background: var(--panel-elevated);
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        body.dark-theme .btn-swap-inline {
+            border-color: #2b3b55;
+            background: #1b2538;
+        }
+
+        .btn-swap-inline:hover {
+            border-color: var(--sky);
+            color: var(--sky);
+            background: var(--sky-bg);
+        }
+
+        .btn-swap-inline svg { transition: transform 0.25s ease; }
+        .btn-swap-inline:hover svg { transform: rotate(180deg); }
+
+        .input-field-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-dot {
+            position: absolute;
+            left: 11px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .input-dot.start {
+            background: var(--green);
+            box-shadow: 0 0 0 3px var(--green-bg);
+        }
+
+        .input-dot.end {
+            background: var(--sky);
+            box-shadow: 0 0 0 3px var(--sky-bg);
+        }
+
+        .input-box input[type="text"] {
+            width: 100%;
+            padding: 9px 12px 9px 30px;
+            border-radius: 12px;
+            border: 2px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .input-box input[type="text"]::placeholder { color: var(--muted); font-weight: 500; opacity: 0.8; }
+
+        .input-box input[type="text"]:focus {
+            border-color: var(--green);
+            background: var(--surface);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+        }
+
+        #end-input:focus {
+            border-color: var(--sky);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+        }
+
+        .suggestions-list {
+            position: absolute;
+            top: calc(100% + 5px);
+            left: 0;
+            right: 0;
+            list-style: none;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow-hover);
+            max-height: 165px;
+            overflow-y: auto;
+            z-index: 1500;
+            display: none;
+            padding: 4px;
+        }
+
+        body.dark-theme .suggestions-list {
+            background: #182234;
+            border-color: #2f405c;
+        }
+
+        .suggestions-list li {
+            padding: 7px 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--ink);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+
+        .suggestions-list li:hover { background: var(--green-bg); color: var(--green); }
+
+        .radius-header { display: flex; align-items: center; justify-content: space-between; }
+
+        .radius-pill {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--sky);
+            background: var(--sky-bg);
+            padding: 2px 9px;
+            border-radius: 99px;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+
+        input[type="range"]#radius {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 99px;
+            background: linear-gradient(to right, var(--sky) 0%, var(--sky) var(--range-pct, 35%), var(--border) var(--range-pct, 35%), var(--border) 100%);
+            outline: none;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        input[type="range"]#radius::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--sky);
+            border: 3px solid #fff;
+            box-shadow: 0 2px 8px rgba(14, 165, 233, 0.5);
+            transition: transform 0.15s ease;
+        }
+
+        body.dark-theme input[type="range"]#radius::-webkit-slider-thumb {
+            border-color: #0e1420;
+            box-shadow: 0 0 0 2px var(--sky), 0 3px 10px rgba(56, 189, 248, 0.45);
+        }
+
+        input[type="range"]#radius::-webkit-slider-thumb:hover { transform: scale(1.12); }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            margin-top: 2px;
+        }
+
+        .btn-search {
+            padding: 10px 12px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 0 #15803d;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+
+        body.dark-theme .btn-search {
+            box-shadow: 0 4px 0 #14532d, 0 8px 18px rgba(34, 197, 94, 0.22);
+        }
+
+        .btn-search:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+        .btn-search:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #15803d; }
+        .btn-search:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-clear {
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            border-radius: 12px;
+            background: var(--panel-elevated);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        body.dark-theme .btn-clear { border-color: #293852; }
+        .btn-clear:hover { border-color: var(--coral); color: var(--coral); background: var(--coral-bg); }
+
+        /* ================= Durum & İlerleme ================= */
+        .status-box {
+            margin: 8px 14px 0;
+            padding: 8px 11px;
+            border-radius: 12px;
+            background: var(--sky-bg);
+            border: 2px solid var(--sky);
+            color: var(--ink);
+            font-size: 11.5px;
+            font-weight: 700;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .status-box.is-error {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+
+        .status-row { display: flex; align-items: center; gap: 7px; }
+
+        .status-spinner {
+            width: 12px;
+            height: 12px;
+            border: 2.5px solid var(--border);
+            border-top-color: var(--sky);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            flex-shrink: 0;
+            display: none;
+        }
+
+        .status-box.is-loading .status-spinner { display: inline-block; }
+
+        .progress-track {
+            width: 100%;
+            height: 5px;
+            background: var(--border);
+            border-radius: 99px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .status-box.has-progress .progress-track { display: block; }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--green);
+            border-radius: 99px;
+            transition: width 0.3s ease;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ================= Kategori Çipleri ================= */
+        .category-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            padding: 10px 14px 6px;
+            flex-shrink: 0;
+        }
+
+        .cat-chip {
+            border: 2px solid var(--border);
+            border-bottom-width: 3px;
+            background: var(--panel-elevated);
+            color: var(--muted);
+            padding: 6px 9px;
+            border-radius: 11px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            transition: all 0.18s ease;
+        }
+
+        body.dark-theme .cat-chip { border-color: #26344d; }
+        .cat-chip:hover { border-color: var(--sky); color: var(--ink); }
+
+        .cat-chip.active {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+            color: #fff;
+            border-color: #0369a1;
+        }
+
+        body.dark-theme .cat-chip.active {
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
+        }
+
+        .cat-count {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 99px;
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        body.dark-theme .cat-count { background: rgba(255, 255, 255, 0.09); color: #cbd5e1; }
+        .cat-chip.active .cat-count { background: rgba(255, 255, 255, 0.24); color: #fff; }
+        #category-filter { display: none; }
+
+        /* ================= Sabitlenen Duraklar ================= */
+        .pinned-bar {
+            display: none;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 2px 14px 6px;
+            flex-shrink: 0;
+        }
+
+        .pinned-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--green-bg);
+            color: var(--green);
+            border: 1.5px solid var(--green);
+            border-radius: 99px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .pinned-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+        .pinned-pill button { border: none; background: none; color: inherit; font-weight: 800; cursor: pointer; font-size: 13px; line-height: 1; }
+
+        /* ================= Durak Listesi ================= */
+        .stops-section {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 6px 14px 10px;
+            overflow: hidden;
+        }
+
+        .stops-heading h3 {
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+
+        .result-summary {
+            font-size: 11.5px;
+            color: var(--sky);
+            font-weight: 700;
+            background: var(--sky-bg);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 6px 9px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .results-container {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding-right: 3px;
+        }
+
+        .results-container::-webkit-scrollbar,
+        .card-body::-webkit-scrollbar,
+        .suggestions-list::-webkit-scrollbar { width: 5px; }
+
+        .results-container::-webkit-scrollbar-track,
+        .card-body::-webkit-scrollbar-track { background: transparent; }
+
+        .results-container::-webkit-scrollbar-thumb,
+        .card-body::-webkit-scrollbar-thumb,
+        .suggestions-list::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 99px;
+        }
+
+        body.dark-theme .results-container::-webkit-scrollbar-thumb,
+        body.dark-theme .card-body::-webkit-scrollbar-thumb { background: #2b3a54; }
+
+        .placeholder-state {
+            margin: auto 0;
+            text-align: center;
+            padding: 20px 10px;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .placeholder-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 16px;
+            background: var(--green-bg);
+            border: 1.5px solid rgba(34, 197, 94, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 23px;
+        }
+
+        .placeholder-state p { font-size: 12px; line-height: 1.55; max-width: 220px; font-weight: 600; }
+        .placeholder-state strong { color: var(--ink); }
+
+        .stop-card {
+            background: var(--panel-elevated);
+            border: 2px solid var(--border);
+            border-bottom-width: 3px;
+            border-radius: 12px;
+            padding: 9px 11px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.dark-theme .stop-card { border-color: #26344d; }
+
+        .stop-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--amber);
+        }
+
+        .stop-card.card-food::before { background: var(--green); }
+        .stop-card.card-worship::before { background: var(--indigo); }
+        .stop-card.card-sight::before { background: var(--amber); }
+
+        .stop-card:hover { transform: translateY(-2px); background: var(--surface); border-color: var(--sky); }
+        .stop-card.active { border-color: var(--green); background: var(--surface); }
+
+        .stop-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+
+        .category-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 7px;
+        }
+
+        .category-badge.food { background: var(--green-bg); color: var(--green); }
+        .category-badge.sight { background: var(--amber-bg); color: #d97706; }
+        body.dark-theme .category-badge.sight { color: var(--amber); }
+        .category-badge.worship { background: var(--indigo-bg); color: var(--indigo); }
+
+        .stop-meta { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+        .pin-dot { color: var(--green); font-weight: 800; }
+        .stop-card h4 { font-size: 12.5px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+
+        .poi-pagination {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 8px;
+            margin-top: 6px;
+            border-top: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .btn-page-sm {
+            background: var(--panel-elevated);
+            border: 2px solid var(--border);
+            border-bottom-width: 3px;
+            padding: 5px 10px;
+            border-radius: 9px;
+            font-weight: 800;
+            font-size: 11px;
+            color: var(--ink);
+            cursor: pointer;
+        }
+
+        .btn-page-sm:hover:not(:disabled) { border-color: var(--sky); color: var(--sky); }
+        .btn-page-sm:disabled { opacity: 0.4; cursor: not-allowed; }
+        .page-info-sm { font-size: 11.5px; font-weight: 800; color: var(--muted); }
+
+        .sidebar-footer {
+            padding: 10px 14px;
+            border-top: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        body.dark-theme .sidebar-footer { border-top-color: #202c40; }
+
+        .home-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background: var(--panel-elevated);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            color: var(--ink);
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 800;
+            transition: all 0.18s ease;
+        }
+
+        body.dark-theme .home-link { border-color: #293852; }
+        .home-link:hover { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+
+        /* ================= Harita Alanı ================= */
+        .map-view { flex: 1; position: relative; height: 100%; min-width: 0; }
+        #map { width: 100%; height: 100%; z-index: 1; background: #e5ecf4; }
+        body.dark-theme #map { background: #0d1524; }
+
+        body.dark-theme .leaflet-control-zoom {
+            border: 2px solid rgba(148, 163, 184, 0.22) !important;
+            border-bottom-width: 4px !important;
+            border-radius: 14px !important;
+            overflow: hidden;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45) !important;
+        }
+
+        body.dark-theme .leaflet-control-zoom a {
+            background: rgba(20, 27, 40, 0.92) !important;
+            color: #e2e8f0 !important;
+            border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+            backdrop-filter: blur(10px);
+        }
+
+        body.dark-theme .leaflet-control-zoom a:hover {
+            background: #23314a !important;
+            color: #38bdf8 !important;
+        }
+
+        .leaflet-control-attribution {
+            font-size: 10px !important;
+            padding: 3px 9px !important;
+            border-top-left-radius: 10px !important;
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+        }
+
+        body.dark-theme .leaflet-control-attribution {
+            background: rgba(13, 21, 36, 0.78) !important;
+            color: #94a3b8 !important;
+            border-top: 1px solid rgba(148, 163, 184, 0.14);
+            border-left: 1px solid rgba(148, 163, 184, 0.14);
+            backdrop-filter: blur(8px);
+        }
+
+        body.dark-theme .leaflet-control-attribution a { color: #7dd3fc !important; }
+
+        body.dark-theme .leaflet-popup-content-wrapper,
+        body.dark-theme .leaflet-popup-tip {
+            background: #172033 !important;
+            color: #f1f5f9 !important;
+            border: 1.5px solid #2d3e59;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5) !important;
+        }
+
+        body.dark-theme .leaflet-popup-content small { color: #94a3b8; }
+
+        .map-overlay {
+            position: absolute;
+            top: 14px;
+            left: 14px;
+            max-width: 300px;
+            z-index: 700;
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid var(--glass-border);
+            border-bottom: 4px solid var(--glass-bottom);
+            border-radius: 16px;
+            padding: 11px 14px;
+            box-shadow: var(--shadow-card);
+        }
+
+        body.dark-theme .map-overlay { box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45); }
+        .map-overlay-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+        .mobile-menu-btn {
+            display: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            background: var(--panel-elevated);
+            color: var(--ink);
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .map-overlay h1 { font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+        .map-overlay p { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 2px; line-height: 1.35; }
+
+        .route-stats { display: none; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .route-stats.visible { display: flex; }
+
+        .stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3.5px 9px;
+            border-radius: 99px;
+            font-size: 11px;
+            font-weight: 800;
+            background: var(--sky-bg);
+            color: var(--sky);
+        }
+
+        .stat-pill.time { background: var(--amber-bg); color: #d97706; }
+        body.dark-theme .stat-pill.time { color: var(--amber); }
+
+        .btn-save-route {
+            display: none;
+            width: 100%;
+            margin-top: 9px;
+            padding: 8.5px 12px;
+            border: none;
+            border-radius: 11px;
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 0 #15803d;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-save-route:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .btn-save-route:active { transform: translateY(2px); box-shadow: 0 1px 0 #15803d; }
+
+        .map-legend {
+            position: absolute;
+            left: 14px;
+            bottom: 14px;
+            z-index: 650;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 7px 13px;
+            border-radius: 99px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid var(--glass-border);
+            border-bottom: 3px solid var(--glass-bottom);
+            box-shadow: var(--shadow-card);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+        /* ================= Yüzen Sağ Detay Paneli ================= */
+        .details-panel {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            bottom: 14px;
+            width: 315px;
+            z-index: 800;
+            background: var(--panel-bg);
+            border: 2px solid var(--glass-border);
+            border-bottom: 5px solid var(--glass-bottom);
+            border-radius: 22px;
+            box-shadow: var(--shadow-hover);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transform: translateX(calc(100% + 36px));
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+        }
+
+        .details-panel.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+
+        .card-image {
+            height: 170px;
+            position: relative;
+            background: var(--sky);
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .card-image.theme-food { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .card-image.theme-sight { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .card-image.theme-worship { background: linear-gradient(135deg, #818cf8, #4f46e5); }
+
+        .card-image::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(13, 21, 36, 0.75) 0%, rgba(13, 21, 36, 0.10) 55%, rgba(13, 21, 36, 0.25) 100%);
+        }
+
+        .card-image-emoji { font-size: 48px; position: relative; z-index: 1; transition: opacity 0.25s; }
+        .card-image.has-photo .card-image-emoji { opacity: 0; }
+
+        .badge {
+            position: absolute;
+            left: 12px;
+            bottom: 12px;
+            z-index: 2;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: rgba(13, 21, 36, 0.80);
+            backdrop-filter: blur(6px);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .btn-close-detail {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 3;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            background: rgba(13, 21, 36, 0.65);
+            backdrop-filter: blur(6px);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.18s ease, transform 0.18s ease;
+        }
+
+        .btn-close-detail:hover { background: rgba(239, 68, 68, 0.85); transform: scale(1.06); }
+
+        .card-body {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .card-body h3 { font-size: 17px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+        .card-body .subtitle { font-size: 12.5px; color: var(--muted); font-weight: 700; margin-top: -6px; }
+
+        .wiki-extract {
+            font-size: 12.2px;
+            line-height: 1.5;
+            color: var(--muted);
+            background: var(--panel-elevated);
+            padding: 9px 11px;
+            border-radius: 11px;
+            border: 1.5px solid var(--border);
+            display: none;
+        }
+
+        .info-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            background: var(--panel-elevated);
+            border: 2px solid var(--border);
+            border-radius: 13px;
+            padding: 11px;
+        }
+
+        body.dark-theme .info-list,
+        body.dark-theme .wiki-extract { border-color: #26344d; }
+
+        .info-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
+        .info-item span { color: var(--muted); font-weight: 600; }
+        .info-item strong { color: var(--ink); font-weight: 800; text-align: right; word-break: break-word; }
+
+        .detail-actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+
+        .btn-detail {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 800;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-pin {
+            border: none;
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+            color: #fff;
+            box-shadow: 0 4px 0 #0369a1;
+        }
+
+        .btn-pin:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+        .btn-pin:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #0369a1; }
+
+        .btn-pin.is-pinned {
+            background: linear-gradient(180deg, #ff6b70 0%, #e11d48 100%);
+            box-shadow: 0 4px 0 #9f1239;
+        }
+
+        .btn-pin:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-secondary {
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            background: var(--panel-elevated);
+            color: var(--ink);
+        }
+
+        body.dark-theme .btn-secondary { border-color: #293852; }
+        .btn-secondary:hover { border-color: var(--sky); color: var(--sky); }
+
+        /* Özel Harita İşaretçileri */
+        .custom-pin-marker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            color: #fff;
+            font-weight: 800;
+            font-size: 12px;
+            border: 2.5px solid #fff;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        body.dark-theme .custom-pin-marker {
+            border-color: #0e1420;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 6px 16px rgba(0, 0, 0, 0.55);
+        }
+
+        .custom-pin-marker.start { background: #16a34a; }
+        .custom-pin-marker.end { background: #0ea5e9; }
+        .custom-pin-marker.stop { background: #ff5a5f; font-size: 13px; }
+
+        /* ================= Özel Modallar ================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 14, 24, 0.68);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+            padding: 16px;
+        }
+
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+
+        .modal-card {
+            background: var(--panel-bg);
+            width: 100%;
+            max-width: 380px;
+            border-radius: 22px;
+            padding: 24px 22px 22px;
+            text-align: center;
+            box-shadow: var(--shadow-hover);
+            border: 2px solid var(--border);
+            border-bottom-width: 5px;
+            transform: scale(0.92);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-card.save-modal-card { max-width: 410px; text-align: left; }
+
+        body.dark-theme .modal-card { border-color: #2b3a54; }
+        .modal-overlay.active .modal-card { transform: scale(1); }
+
+        .modal-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 12px;
+            border-radius: 16px;
+            background: var(--sky-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .modal-card h3 { color: var(--ink); font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+        .modal-card p { color: var(--muted); font-size: 13px; margin-bottom: 16px; line-height: 1.5; font-weight: 500; }
+
+        /* Ana Ekran Kartı Tarzı Canlı Önizleme */
+        .save-preview-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: var(--panel-elevated);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            margin-bottom: 16px;
+        }
+
+        body.dark-theme .save-preview-card {
+            background: #101724;
+            border-color: #26344d;
+        }
+
+        .save-preview-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .save-preview-pin {
+            width: 44px;
+            height: 44px;
+            border-radius: 13px;
+            background: var(--sky-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+        }
+
+        .save-preview-info { min-width: 0; }
+        .save-preview-info h4 {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .save-preview-info span {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            display: block;
+            margin-top: 2px;
+        }
+
+        .save-preview-arrow {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        /* Profildeki Gibi Dokunsal Emoji Seçici */
+        .save-field-label {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .route-emoji-picker {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .route-emoji-btn {
+            height: 44px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            border-bottom-width: 3px;
+            background: var(--panel-elevated);
+            font-size: 20px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        body.dark-theme .route-emoji-btn {
+            background: #1b2436;
+            border-color: #293852;
+        }
+
+        .route-emoji-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--sky);
+            background: var(--sky-bg);
+        }
+
+        .route-emoji-btn.selected {
+            border-color: var(--green);
+            background: var(--green-bg);
+            transform: translateY(-2px) scale(1.04);
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.24);
+        }
+
+        .save-note-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 2px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+            resize: none;
+            margin-bottom: 18px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .save-note-input::placeholder { color: var(--muted); font-weight: 500; opacity: 0.85; }
+        .save-note-input:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+        }
+
+        .modal-buttons { display: flex; gap: 10px; }
+
+        .btn-cancel, .btn-confirm {
+            flex: 1;
+            padding: 11px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            background: var(--panel-elevated);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            color: var(--muted);
+        }
+
+        .btn-confirm {
+            border: none;
+            background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+            color: #fff;
+            box-shadow: 0 4px 0 #15803d;
+        }
+
+        .btn-confirm:hover { filter: brightness(1.06); }
+
+        .mobile-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 14, 24, 0.56);
+            z-index: 950;
+        }
+
+        .mobile-backdrop.active { display: block; }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: min(310px, 86vw);
+                min-width: 0;
+                transform: translateX(-105%);
+                z-index: 1200;
+            }
+            .sidebar.open { transform: translateX(0); }
+            .mobile-menu-btn { display: inline-flex; }
+            .mobile-close-sidebar { display: inline-flex; }
+            .map-overlay { top: 10px; left: 10px; right: 10px; max-width: none; }
+            .map-legend { left: 10px; bottom: 10px; font-size: 10px; padding: 5px 10px; }
+            .details-panel {
+                top: auto;
+                left: 10px;
+                right: 10px;
+                bottom: 10px;
+                width: auto;
+                max-height: 76dvh;
+                transform: translateY(calc(100% + 30px));
+            }
+            .details-panel.open { transform: translateY(0); }
+            .card-image { height: 140px; }
+        }
+    </style>
+</head>
+<body class="light-theme">
+
+    <!-- Genel Bilgilendirme Modalı -->
+    <div id="custom-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-icon" id="modal-icon">ℹ️</div>
+            <h3 id="modal-title">Bilgi</h3>
+            <p id="modal-desc"></p>
+            <div class="modal-buttons">
+                <button class="btn-cancel" id="modal-btn-cancel">İptal</button>
+                <button class="btn-confirm" id="modal-btn-confirm">Tamam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emoji Seçicili Rota Kaydetme Modalı -->
+    <div id="save-route-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+        <div class="modal-card save-modal-card">
+            <h3 id="save-modal-title">Rotayı Kaydet</h3>
+            <p>Kayıtlı rotan ve ana ekran kartın için bir emoji seçebilir, istersen kısa bir not ekleyebilirsin.</p>
+
+            <div class="save-preview-card">
+                <div class="save-preview-left">
+                    <div class="save-preview-pin" id="save-preview-emoji">🧭</div>
+                    <div class="save-preview-info">
+                        <h4 id="save-preview-title">İstanbul → İzmir</h4>
+                        <span id="save-preview-sub">0 km · 0 durak</span>
+                    </div>
+                </div>
+                <span class="save-preview-arrow">→</span>
+            </div>
+
+            <span class="save-field-label">Rota Emojisi Seç</span>
+            <div class="route-emoji-picker" id="save-emoji-picker">
+                <button type="button" class="route-emoji-btn selected" data-emoji="🧭" data-bg="var(--sky-bg)">🧭</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🎒" data-bg="var(--coral-bg)">🎒</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🚗" data-bg="var(--coral-bg)">🚗</button>
+                <button type="button" class="route-emoji-btn" data-emoji="⛰️" data-bg="var(--green-bg)">⛰️</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🏕️" data-bg="var(--green-bg)">🏕️</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🌍" data-bg="var(--sky-bg)">🌍</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🌊" data-bg="var(--sky-bg)">🌊</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🎈" data-bg="var(--coral-bg)">🎈</button>
+                <button type="button" class="route-emoji-btn" data-emoji="☀️" data-bg="var(--amber-bg)">☀️</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🏛️" data-bg="var(--amber-bg)">🏛️</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🍽️" data-bg="var(--green-bg)">🍽️</button>
+                <button type="button" class="route-emoji-btn" data-emoji="🌲" data-bg="var(--green-bg)">🌲</button>
+            </div>
+
+            <label class="save-field-label" for="save-route-note">Kısa Not (İsteğe Bağlı)</label>
+            <textarea id="save-route-note" class="save-note-input" rows="2" maxlength="250" placeholder="Örn: Karadeniz sahil turu, mola yerleri şahane..."></textarea>
+
+            <div class="modal-buttons">
+                <button type="button" class="btn-cancel" id="btn-save-modal-cancel">İptal</button>
+                <button type="button" class="btn-confirm" id="btn-save-modal-confirm">💾 Rotayı Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mobile-backdrop" class="mobile-backdrop"></div>
+
+    <div class="dashboard">
+        <aside class="sidebar open" id="sidebar">
+            <div class="sidebar-header">
+                <a href="anaekran.html" class="brand">
+                    <img src="gezgin icon.jpg" alt="Gezgin Logo" class="brand-icon">
+                    <div class="brand-text">
+                        <h2>GEZGİN</h2>
+                        <span>Rota &amp; Keşif</span>
+                    </div>
+                </a>
+                <div class="header-actions">
+                    <button id="btn-theme-toggle" class="icon-btn" title="Tema Değiştir" aria-label="Tema Değiştir">
+                        <svg id="theme-icon" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                    <button id="btn-close-sidebar" class="icon-btn mobile-close-sidebar" title="Menüyü Kapat" aria-label="Menüyü Kapat">✕</button>
+                </div>
+            </div>
+
+            <div class="search-panel">
+                <div class="route-inputs-wrap">
+                    <div class="input-box">
+                        <label for="start-input">Nereden (Türkiye)</label>
+                        <div class="input-field-wrap">
+                            <span class="input-dot start"></span>
+                            <input type="text" id="start-input" placeholder="Örn: İstanbul" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="input-box">
+                        <div class="label-row">
+                            <label for="end-input">Nereye (Türkiye)</label>
+                            <button type="button" id="btn-swap-cities" class="btn-swap-inline" title="Şehirleri Yer Değiştir" aria-label="Şehirleri Yer Değiştir">
+                                <svg viewBox="0 0 24 24" width="11" height="11" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="17 1 21 5 17 9"></polyline>
+                                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                                    <polyline points="7 23 3 19 7 15"></polyline>
+                                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                                </svg>
+                                <span>Değiştir</span>
+                            </button>
+                        </div>
+                        <div class="input-field-wrap">
+                            <span class="input-dot end"></span>
+                            <input type="text" id="end-input" placeholder="Örn: İzmir" autocomplete="off">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-box">
+                    <div class="radius-header">
+                        <label for="radius">Arama Koridoru</label>
+                        <span class="radius-pill"><span id="radius-val">10</span> km</span>
+                    </div>
+                    <input type="range" id="radius" min="2" max="25" value="10" step="1">
+                </div>
+
+                <select id="category-filter" aria-hidden="true">
+                    <option value="all">Tümü</option>
+                    <option value="food">Yeme &amp; İçme</option>
+                    <option value="sight">Gezilecek &amp; Tarihi</option>
+                    <option value="worship">İbadet</option>
+                </select>
+
+                <div class="action-buttons">
+                    <button id="btn-search" class="btn-search">
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        Rota Bul &amp; Keşfet
+                    </button>
+                    <button id="btn-clear" class="btn-clear">Temizle</button>
+                </div>
+            </div>
+
+            <div id="status" class="status-box">
+                <div class="status-row">
+                    <span class="status-spinner"></span>
+                    <span id="status-text">Hazır</span>
+                </div>
+                <div class="progress-track">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="category-bar" id="category-chips">
+                <button type="button" class="cat-chip active" data-cat="all"><span>✨ Tümü</span><span class="cat-count" id="count-all">0</span></button>
+                <button type="button" class="cat-chip" data-cat="food"><span>🍽️ Yeme</span><span class="cat-count" id="count-food">0</span></button>
+                <button type="button" class="cat-chip" data-cat="sight"><span>🏛️ Gezi</span><span class="cat-count" id="count-sight">0</span></button>
+                <button type="button" class="cat-chip" data-cat="worship"><span>🕌 İbadet</span><span class="cat-count" id="count-worship">0</span></button>
+            </div>
+
+            <div id="pinned-bar" class="pinned-bar"></div>
+
+            <div class="stops-section">
+                <div class="stops-heading"><h3>Güzergah Durakları</h3></div>
+                <div id="results-list" class="results-container"></div>
+                <div id="poi-pagination-controls" class="poi-pagination">
+                    <button id="btn-prev-poi" class="btn-page-sm">← Geri</button>
+                    <span id="page-info-poi" class="page-info-sm">1 / 1</span>
+                    <button id="btn-next-poi" class="btn-page-sm">İleri →</button>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <a href="anaekran.html" class="home-link">
+                    <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                    Ana Ekrana Dön
+                </a>
+            </div>
+        </aside>
+
+        <main class="map-view">
+            <div class="map-overlay">
+                <div class="map-overlay-top">
+                    <div>
+                        <h1 id="route-title">Rota Genel Bakışı</h1>
+                        <p id="route-desc">İki şehir seçin, yol üzerindeki mekanları keşfedin.</p>
+                    </div>
+                    <button id="btn-open-sidebar" class="mobile-menu-btn" title="Rota Panelini Aç" aria-label="Rota Panelini Aç">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="route-stats" class="route-stats">
+                    <span class="stat-pill" id="route-distance"></span>
+                    <span class="stat-pill time" id="route-duration"></span>
+                </div>
+
+                <button id="btn-save-route-memory" class="btn-save-route">
+                    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    Bu Rotayı Kaydet
+                </button>
+            </div>
+
+            <div id="map"></div>
+
+            <div class="map-legend">
+                <span class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span>Yeme &amp; İçme</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Gezi &amp; Tarih</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#818cf8;"></span>İbadet</span>
+            </div>
+
+            <aside class="details-panel" id="details-panel">
+                <div class="card-image" id="detail-image">
+                    <span class="card-image-emoji" id="detail-emoji">📍</span>
+                    <div class="badge" id="detail-badge">Nokta Detayı</div>
+                    <button type="button" class="btn-close-detail" id="btn-close-detail" title="Kapat" aria-label="Detayı Kapat">✕</button>
+                </div>
+
+                <div class="card-body">
+                    <h3 id="detail-title">Mekan Seçilmedi</h3>
+                    <p class="subtitle" id="detail-category">Listeden veya haritadan bir noktaya tıklayın</p>
+                    <p class="wiki-extract" id="detail-extract"></p>
+
+                    <div class="info-list" id="detail-info-list">
+                        <div class="info-item"><span>Mekan Tipi</span><strong id="detail-type">--</strong></div>
+                        <div class="info-item"><span>Başlangıçtan Mesafe</span><strong id="detail-dist">--</strong></div>
+                    </div>
+
+                    <div class="detail-actions">
+                        <button class="btn-detail btn-pin" id="btn-add-route" disabled>Rotaya Sabitle</button>
+                        <a class="btn-detail btn-secondary" id="btn-reviews" href="#" target="_blank" rel="noopener">
+                            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            Google Maps'te Gör
+                        </a>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
+
+    <script>
+        const PAGE_SIZE = 10;
+        const CHUNK_KM = 80;
+        const EMPTY_LIST_HTML = `
+            <div class="placeholder-state">
+                <div class="placeholder-icon">🧭</div>
+                <p>Başlangıç ve varış şehirlerini girip <strong>Rota Bul &amp; Keşfet</strong> butonuna basın.</p>
+            </div>
+        `;
+
+        const OVERPASS_WAVES = [
+            [
+                'https://overpass.kumi.systems/api/interpreter',
+                'https://overpass-api.de/api/interpreter',
+                'https://maps.vk.com/osm/tools/overpass/api/interpreter'
+            ],
+            [
+                'https://overpass.private.coffee/api/interpreter',
+                'https://z.overpass-api.de/api/interpreter',
+                'https://lz4.overpass-api.de/api/interpreter'
+            ]
+        ];
+
+        const CITY_COORDINATES = {
+            "adana": [37.0, 35.3213], "adıyaman": [37.7648, 38.2786], "afyonkarahisar": [38.7507, 30.5567],
+            "ağrı": [39.7191, 43.0503], "aksaray": [38.3687, 34.0370], "amasya": [40.6499, 35.8353],
+            "ankara": [39.9208, 32.8541], "antalya": [36.8841, 30.7056], "ardahan": [41.1105, 42.7022],
+            "artvin": [41.1828, 41.8183], "aydın": [37.8444, 27.8458], "balıkesir": [39.6484, 27.8826],
+            "bartın": [41.6344, 32.3375], "batman": [37.8812, 41.1351], "bayburt": [40.2552, 40.2249],
+            "bilecik": [40.1451, 29.9799], "bingöl": [38.8847, 40.4939], "bitlis": [38.4011, 42.1078],
+            "bolu": [40.7392, 31.6116], "burdur": [37.7183, 30.2823], "bursa": [40.1824, 29.0669],
+            "çanakkale": [40.1553, 26.4086], "çankırı": [40.6013, 33.6134], "çorum": [40.5506, 34.9556],
+            "denizli": [37.7765, 29.0864], "diyarbakır": [37.9144, 40.2306], "düzce": [40.8438, 31.1565],
+            "edirne": [41.6744, 26.5583], "elazığ": [38.681, 39.2264], "erzincan": [39.75, 39.5],
+            "erzurum": [39.9, 41.27], "eskişehir": [39.7767, 30.5206], "gaziantep": [37.0662, 37.3833],
+            "giresun": [40.9086, 38.3846], "gümüşhane": [40.4608, 39.4811], "hakkari": [37.5833, 43.7333],
+            "hatay": [36.2, 36.15], "ığdır": [39.9237, 44.045], "ısparta": [37.7648, 30.5566],
+            "istanbul": [41.0082, 28.9784], "izmir": [38.4237, 27.1428], "kahramanmaraş": [37.577791, 36.923777],
+            "karabük": [41.2061, 32.6228], "karaman": [37.1811, 33.2222], "kars": [40.6167, 43.1],
+            "kastamonu": [41.3887, 33.7827], "kayseri": [38.7312, 35.4787], "kırıkkale": [39.8468, 33.5153],
+            "kırklareli": [41.7333, 27.2167], "kırşehir": [39.1425, 34.1709], "kilis": [36.7184, 37.1147],
+            "kocaeli": [40.8533, 29.8815], "konya": [37.8667, 32.4833], "kütahya": [39.4167, 29.9833],
+            "malatya": [38.3552, 38.3095], "manisa": [38.6191, 27.4289], "mardin": [37.3212, 40.7245],
+            "mersin": [36.8, 34.6333], "muğla": [37.2153, 28.3636], "muş": [38.7333, 41.4833],
+            "nevşehir": [38.625, 34.7122], "niğde": [37.9667, 34.6833], "ordu": [40.9839, 37.8764],
+            "osmaniye": [37.0742, 36.2475], "rize": [41.0201, 40.5234], "sakarya": [40.7569, 29.8251],
+            "samsun": [41.2867, 36.33], "siirt": [37.9333, 41.95], "sinop": [42.0268, 35.1553],
+            "sivas": [39.7477, 37.0179], "şanlıurfa": [37.1674, 38.7955], "şırnak": [37.5228, 42.4594],
+            "tekirdağ": [40.978, 27.511], "tokat": [40.3167, 36.55], "trabzon": [41.0015, 39.7178],
+            "tunceli": [39.1079, 39.5401], "uşak": [38.6823, 29.4082], "van": [38.4891, 43.3811],
+            "yalova": [40.65, 29.2667], "yozgat": [39.8181, 34.8147], "zonguldak": [41.4564, 31.7762]
+        };
+
+        const CITY_ALIASES = {
+            "maraş": "kahramanmaraş", "urfa": "şanlıurfa", "antep": "gaziantep",
+            "iğdır": "ığdır", "isparta": "ısparta", "afyon": "afyonkarahisar"
+        };
+
+        const FOOD_LABELS = { restaurant: '🍽️ Restoran', cafe: '☕ Kafe', fast_food: '🍔 Hızlı Yemek' };
+        const FAMOUS_WORSHIP = ['ayasofya', 'sultanahmet', 'ulu cami', 'selimiye', 'süleymaniye', 'ortaköy cami', 'sümela'];
+        const FILTERS = {
+            all: (i) => i.food || i.sight,
+            food: (i) => i.food,
+            sight: (i) => i.sight,
+            worship: (i) => i.worship
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const titleCase = (s) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1).toLocaleLowerCase('tr-TR');
+        const placeKey = (lat, lon) => `${lat.toFixed(5)}_${lon.toFixed(5)}`;
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const isDarkMode = () => document.body.classList.contains('dark-theme');
+
+        function readJSON(key, fallback) {
+            try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+        }
+
+        function syncRangeTrack() {
+            const el = $('radius');
+            const pct = ((Number(el.value) - Number(el.min)) / (Number(el.max) - Number(el.min))) * 100;
+            el.style.setProperty('--range-pct', `${pct}%`);
+        }
+
+        function formatDuration(seconds) {
+            const totalMin = Math.round(seconds / 60);
+            const hours = Math.floor(totalMin / 60);
+            const mins = totalMin % 60;
+            return hours > 0 ? `${hours} sa ${mins} dk` : `${mins} dk`;
+        }
+
+        function showStatus(msg, { loading = false, error = false, progress = null } = {}) {
+            const box = $('status');
+            $('status-text').innerText = msg;
+            box.style.display = 'flex';
+            box.classList.toggle('is-loading', loading);
+            box.classList.toggle('is-error', error);
+            box.classList.toggle('has-progress', progress !== null);
+            if (progress !== null) $('progress-fill').style.width = `${Math.min(100, Math.max(0, progress))}%`;
+        }
+
+        function hideStatus() {
+            const box = $('status');
+            box.style.display = 'none';
+            box.classList.remove('is-loading', 'is-error', 'has-progress');
+        }
+
+        function setBusy(busy) { $('btn-search').disabled = busy; }
+
+        function kapatModal() { $('custom-modal').classList.remove('active'); }
+        function kapatSaveModal() { $('save-route-modal').classList.remove('active'); }
+
+        function ozelModalGoster({ icon = 'ℹ️', title = 'Bilgi', desc = '', confirmText = 'Tamam', onConfirm = null }) {
+            $('modal-icon').innerText = icon;
+            $('modal-title').innerText = title;
+            $('modal-desc').innerText = desc;
+            $('modal-btn-cancel').style.display = onConfirm ? 'block' : 'none';
+            $('modal-btn-confirm').innerText = confirmText;
+            $('modal-btn-confirm').onclick = () => { kapatModal(); if (onConfirm) onConfirm(); };
+            $('custom-modal').classList.add('active');
+        }
+
+        $('modal-btn-cancel').addEventListener('click', kapatModal);
+        $('custom-modal').addEventListener('click', (e) => { if (e.target === $('custom-modal')) kapatModal(); });
+        $('btn-save-modal-cancel').addEventListener('click', kapatSaveModal);
+        $('save-route-modal').addEventListener('click', (e) => { if (e.target === $('save-route-modal')) kapatSaveModal(); });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { kapatModal(); kapatSaveModal(); closeDetailPanel(); }
+        });
+
+        /* ================= Harita ve Gerçek Gece/Gündüz Vektör Altlık ================= */
+        const map = L.map('map', {
+            zoomControl: false,
+            maxBounds: L.latLngBounds([34, 24], [43, 48]),
+            maxBoundsViscosity: 1.0,
+            minZoom: 6,
+            preferCanvas: true
+        }).setView([39.0, 35.0], 6);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        const markers = L.layerGroup().addTo(map);
+        const routeMarkers = L.layerGroup().addTo(map);
+
+        const basemapState = {
+            vectorLayer: null,
+            rasterLayer: null,
+            styleCache: { dark: null, light: null },
+            useRasterFallback: false,
+            reqToken: 0
+        };
+
+        function isWebGLSupported() {
+            try {
+                const c = document.createElement('canvas');
+                return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')));
+            } catch {
+                return false;
+            }
+        }
+
+        function buildGezginDarkStyle(rawStyle) {
+            const style = JSON.parse(JSON.stringify(rawStyle));
+            const paintOverrides = {
+                background: { 'background-color': '#192336' },
+                water: { 'fill-color': '#0d1524' },
+                waterway: { 'line-color': '#111d30', 'line-opacity': 0.85 },
+                landuse_residential: { 'fill-color': '#202d44', 'fill-opacity': 0.55 },
+                landcover_wood: { 'fill-color': '#17292e', 'fill-opacity': 0.55 },
+                park: { 'fill-color': '#183033', 'fill-opacity': 0.55 },
+                park_outline: { 'line-color': '#23474a' },
+                building: { 'fill-color': '#131c2b', 'fill-opacity': 0.65 },
+                road_area_pier: { 'fill-color': '#192336' },
+                road_pier: { 'line-color': '#192336' },
+                tunnel_motorway_casing: { 'line-color': '#2b3c59' },
+                tunnel_motorway_inner: { 'line-color': '#1f2d44' },
+                highway_motorway_casing: { 'line-color': '#364d73' },
+                highway_motorway_inner: { 'line-color': '#273856' },
+                highway_motorway_subtle: { 'line-color': 'rgba(78, 114, 173, 0.34)' },
+                highway_major_casing: { 'line-color': '#2c3f5e' },
+                highway_major_inner: { 'line-color': '#22314a' },
+                highway_major_subtle: { 'line-color': '#263652', 'line-opacity': 0.7 },
+                highway_minor: { 'line-color': '#25344d', 'line-opacity': 0.85 },
+                highway_path: { 'line-color': '#2b3e59' },
+                boundary_state: { 'line-color': 'rgba(100, 134, 186, 0.28)' },
+                'boundary_country_z0-4': { 'line-color': '#52709e', 'line-opacity': 0.65 },
+                'boundary_country_z5-': { 'line-color': '#52709e', 'line-opacity': 0.65 },
+                water_name: { 'text-color': '#4d6b94', 'text-halo-color': '#0d1524', 'text-halo-width': 1.2 },
+                place_city_large: { 'text-color': '#f1f5f9', 'text-halo-color': '#0b1220', 'text-halo-width': 1.5 },
+                place_city: { 'text-color': '#e2e8f0', 'text-halo-color': '#0b1220', 'text-halo-width': 1.4 },
+                place_town: { 'text-color': '#cbd5e1', 'text-halo-color': '#0b1220', 'text-halo-width': 1.2 },
+                place_suburb: { 'text-color': '#94a3b8', 'text-halo-color': '#0b1220', 'text-halo-width': 1.1 },
+                place_village: { 'text-color': '#94a3b8', 'text-halo-color': '#0b1220', 'text-halo-width': 1.1 },
+                place_other: { 'text-color': '#94a3b8', 'text-halo-color': '#0b1220', 'text-halo-width': 1.1 },
+                place_state: { 'text-color': '#7e95b5', 'text-halo-color': '#0b1220', 'text-halo-width': 1.2 },
+                place_country_major: { 'text-color': '#94a3b8', 'text-halo-color': '#0b1220', 'text-halo-width': 1.6 },
+                place_country_minor: { 'text-color': '#8295b0', 'text-halo-color': '#0b1220', 'text-halo-width': 1.5 },
+                place_country_other: { 'text-color': '#8295b0', 'text-halo-color': '#0b1220', 'text-halo-width': 1.5 }
+            };
+
+            const trLabelExpr = ['coalesce', ['get', 'name:tr'], ['get', 'name:latin'], ['get', 'name']];
+            for (const layer of style.layers || []) {
+                if (paintOverrides[layer.id]) {
+                    layer.paint = Object.assign({}, layer.paint, paintOverrides[layer.id]);
+                }
+                if (layer.layout && layer.layout['text-field'] && /^(place_|water_name)/.test(layer.id)) {
+                    layer.layout['text-field'] = trLabelExpr;
+                }
+            }
+            return style;
+        }
+
+        function buildGezginLightStyle(rawStyle) {
+            const style = JSON.parse(JSON.stringify(rawStyle));
+            const trLabelExpr = ['coalesce', ['get', 'name:tr'], ['get', 'name:latin'], ['get', 'name']];
+            for (const layer of style.layers || []) {
+                if (layer.layout && layer.layout['text-field'] && /^(label_(city|town|village|country|state)|water_name)/.test(layer.id)) {
+                    layer.layout['text-field'] = trLabelExpr;
+                }
+            }
+            return style;
+        }
+
+        async function getVectorStyle(mode) {
+            if (basemapState.styleCache[mode]) return basemapState.styleCache[mode];
+            const url = mode === 'dark'
+                ? 'https://tiles.openfreemap.org/styles/fiord'
+                : 'https://tiles.openfreemap.org/styles/liberty';
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const raw = await res.json();
+            const built = mode === 'dark' ? buildGezginDarkStyle(raw) : buildGezginLightStyle(raw);
+            basemapState.styleCache[mode] = built;
+            return built;
+        }
+
+        function applyRasterFallback(isDark) {
+            if (basemapState.vectorLayer) {
+                map.removeLayer(basemapState.vectorLayer);
+                basemapState.vectorLayer = null;
+            }
+            if (basemapState.rasterLayer) {
+                map.removeLayer(basemapState.rasterLayer);
+                basemapState.rasterLayer = null;
+            }
+            if (isDark) {
+                basemapState.rasterLayer = L.layerGroup([
+                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                        maxZoom: 16,
+                        attribution: '&copy; Esri &middot; OpenStreetMap'
+                    }),
+                    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                        maxZoom: 16,
+                        pane: 'tilePane'
+                    })
+                ]).addTo(map);
+            } else {
+                basemapState.rasterLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(map);
+            }
+        }
+
+        async function setBasemap(isDark) {
+            const reqToken = ++basemapState.reqToken;
+            const mode = isDark ? 'dark' : 'light';
+
+            if (basemapState.useRasterFallback || typeof L.maplibreGL !== 'function' || !isWebGLSupported()) {
+                applyRasterFallback(isDark);
+                return;
+            }
+
+            try {
+                const styleObj = await getVectorStyle(mode);
+                if (reqToken !== basemapState.reqToken) return;
+
+                if (basemapState.rasterLayer) {
+                    map.removeLayer(basemapState.rasterLayer);
+                    basemapState.rasterLayer = null;
+                }
+
+                if (basemapState.vectorLayer) {
+                    const glMap = basemapState.vectorLayer.getMaplibreMap();
+                    if (glMap) {
+                        glMap.setStyle(styleObj);
+                        return;
+                    }
+                }
+
+                basemapState.vectorLayer = L.maplibreGL({
+                    style: styleObj,
+                    interactive: false
+                }).addTo(map);
+
+                const glMap = basemapState.vectorLayer.getMaplibreMap();
+                if (glMap) {
+                    let loaded = false;
+                    glMap.once('load', () => { loaded = true; });
+                    glMap.on('error', () => {
+                        if (!loaded) {
+                            basemapState.useRasterFallback = true;
+                            applyRasterFallback(isDarkMode());
+                        }
+                    });
+                }
+            } catch (err) {
+                console.warn('Vektör harita yüklenemedi, yedek haritaya geçiliyor:', err);
+                basemapState.useRasterFallback = true;
+                applyRasterFallback(isDark);
+            }
+        }
+
+        function getRouteLineStyles(isDark) {
+            return isDark
+                ? [
+                    { color: '#38bdf8', weight: 12, opacity: 0.22 },
+                    { color: '#0b1220', weight: 7, opacity: 0.78 },
+                    { color: '#38bdf8', weight: 4.5, opacity: 1 }
+                ]
+                : [
+                    { color: '#ffffff', weight: 8, opacity: 0.85 },
+                    { color: '#0284c7', weight: 5, opacity: 0.96 }
+                ];
+        }
+
+        function getBufferStyle(isDark) {
+            return isDark
+                ? { color: '#38bdf8', weight: 1.5, opacity: 0.55, dashArray: '6, 6', fillColor: '#38bdf8', fillOpacity: 0.11 }
+                : { color: '#0ea5e9', weight: 1.5, opacity: 0.45, fillColor: '#0ea5e9', fillOpacity: 0.08 };
+        }
+
+        const state = {
+            token: 0, routing: null, buffer: null, routeLine: null,
+            start: null, end: null, label: '', places: [], selected: null, stops: [], page: 1
+        };
+
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.body.classList.toggle('dark-theme', isDark);
+            document.body.classList.toggle('light-theme', !isDark);
+            localStorage.setItem('gezgin_theme', isDark ? 'dark' : 'light');
+
+            $('theme-icon').innerHTML = isDark
+                ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+                : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+
+            setBasemap(isDark);
+
+            if (state.buffer) state.buffer.setStyle(getBufferStyle(isDark));
+            if (state.routeLine) render();
+        }
+
+        $('btn-theme-toggle').addEventListener('click', () => {
+            applyTheme(isDarkMode() ? 'light' : 'dark');
+        });
+
+        function setSidebarOpen(open) {
+            $('sidebar').classList.toggle('open', open);
+            $('mobile-backdrop').classList.toggle('active', open && window.innerWidth <= 900);
+        }
+
+        $('btn-open-sidebar').addEventListener('click', () => setSidebarOpen(true));
+        $('btn-close-sidebar').addEventListener('click', () => setSidebarOpen(false));
+        $('mobile-backdrop').addEventListener('click', () => setSidebarOpen(false));
+
+        async function nominatim(params) {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=tr&${params}`);
+                if (!res.ok) throw new Error(res.status);
+                return (await res.json())[0] || null;
+            } catch {
+                throw new Error('Konum servisine ulaşılamadı, biraz sonra tekrar deneyin.');
+            }
+        }
+
+        async function geocodeCity(name) {
+            const lower = name.trim().toLocaleLowerCase('tr-TR');
+            const key = CITY_ALIASES[lower] || lower;
+            if (CITY_COORDINATES[key]) return CITY_COORDINATES[key];
+
+            const q = encodeURIComponent(name);
+            const hit = (await nominatim(`countrycodes=tr&featuretype=settlement&q=${q}`)) || (await nominatim(`countrycodes=tr&q=${q}`));
+            if (hit) return [parseFloat(hit.lat), parseFloat(hit.lon)];
+
+            const abroad = await nominatim(`addressdetails=1&q=${q}`);
+            const country = abroad && abroad.address && abroad.address.country;
+            throw new Error(country
+                ? `"${name}" Türkiye sınırları içinde değil (${country}). Gezgin yalnızca Türkiye içindeki rotaları destekler.`
+                : `"${name}" bulunamadı. Şehir adını kontrol edin.`);
+        }
+
+        async function startSearch(startName, endName, bufferKm, stops = []) {
+            const token = ++state.token;
+            setBusy(true);
+            showStatus('Şehir merkezleri doğrulanıyor...', { loading: true });
+
+            let start, end;
+            try {
+                start = await geocodeCity(startName);
+                end = await geocodeCity(endName);
+            } catch (err) {
+                if (token === state.token) { showStatus(err.message, { error: true }); setBusy(false); }
+                return;
+            }
+            if (token !== state.token) return;
+
+            Object.assign(state, {
+                start, end, stops: [...stops], selected: null, page: 1,
+                label: `${titleCase(startName)} - ${titleCase(endName)}`
+            });
+
+            closeDetailPanel();
+            resetDetailPanel();
+            renderPinnedBar();
+            $('route-title').innerText = `${titleCase(startName)} → ${titleCase(endName)}`;
+            $('route-desc').innerText = `${bufferKm} km koridordaki mekanlar taranıyor...`;
+
+            if (window.innerWidth <= 900) setSidebarOpen(false);
+            buildRoute(token, bufferKm);
+        }
+
+        function getWaypoints() {
+            const stops = [...state.stops].sort((a, b) => a.distance - b.distance);
+            return [state.start, ...stops.map((s) => [s.lat, s.lon]), state.end].map(([la, lo]) => L.latLng(la, lo));
+        }
+
+        function makePinIcon(label, cls) {
+            return L.divIcon({
+                className: '',
+                html: `<div class="custom-pin-marker ${cls}">${esc(label)}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+        }
+
+        function drawRouteMarkers() {
+            routeMarkers.clearLayers();
+            if (!state.start || !state.end) return;
+
+            L.marker(state.start, { icon: makePinIcon('A', 'start'), zIndexOffset: 500 })
+                .bindPopup('<b>Başlangıç Noktası</b>').addTo(routeMarkers);
+
+            L.marker(state.end, { icon: makePinIcon('B', 'end'), zIndexOffset: 500 })
+                .bindPopup('<b>Varış Noktası</b>').addTo(routeMarkers);
+
+            [...state.stops].sort((a, b) => a.distance - b.distance).forEach((s, idx) => {
+                L.marker([s.lat, s.lon], { icon: makePinIcon('★', 'stop'), zIndexOffset: 600 })
+                    .bindPopup(`<b>Durak ${idx + 1}:</b> ${esc(s.name)}`).addTo(routeMarkers);
+            });
+        }
+
+        function clearMap() {
+            if (state.routing) { map.removeControl(state.routing); state.routing = null; }
+            if (state.buffer) { map.removeLayer(state.buffer); state.buffer = null; }
+            markers.clearLayers();
+            routeMarkers.clearLayers();
+        }
+
+        function buildRoute(token, bufferKm) {
+            showStatus('Karayolu rotası hesaplanıyor...', { loading: true });
+            clearMap();
+            state.routeLine = null;
+            state.places = [];
+            updateCategoryCounts();
+            $('results-list').innerHTML = '';
+            $('route-stats').classList.remove('visible');
+            $('btn-save-route-memory').style.display = 'none';
+            $('poi-pagination-controls').style.display = 'none';
+
+            drawRouteMarkers();
+
+            state.routing = L.Routing.control({
+                waypoints: getWaypoints(),
+                router: L.Routing.osrmv1({ serviceUrl: 'https://router.project-osrm.org/route/v1' }),
+                lineOptions: {
+                    styles: getRouteLineStyles(isDarkMode())
+                },
+                addWaypoints: false,
+                createMarker: () => null,
+                show: false
+            }).addTo(map);
+
+            state.routing.on('routesfound', (e) => {
+                if (token !== state.token) return;
+                const route = e.routes[0];
+                const km = (route.summary.totalDistance / 1000).toFixed(1);
+                $('route-distance').innerText = `🛣️ ${km} km`;
+                $('route-duration').innerText = `⏱️ ${formatDuration(route.summary.totalTime)}`;
+                $('route-stats').classList.add('visible');
+
+                if (state.routeLine) return;
+
+                $('btn-save-route-memory').style.display = 'flex';
+                const line = turf.lineString(route.coordinates.map((c) => [c.lng, c.lat]));
+                state.routeLine = turf.simplify(line, { tolerance: 0.003, highQuality: false });
+                fetchPlaces(token, bufferKm);
+            });
+
+            state.routing.on('routingerror', () => {
+                if (token !== state.token) return;
+                showStatus('Rota hesaplanamadı. Şehirler arasında karayolu bulunamadı.', { error: true });
+                setBusy(false);
+            });
+        }
+
+        function rebuildWaypoints() {
+            drawRouteMarkers();
+            renderPinnedBar();
+            if (state.routing) state.routing.setWaypoints(getWaypoints());
+        }
+
+        function splitRoute(line) {
+            const total = turf.length(line, { units: 'kilometers' });
+            const chunks = [];
+            for (let s = 0; s < total; s += CHUNK_KM) {
+                chunks.push(turf.lineSliceAlong(line, s, Math.min(s + CHUNK_KM, total), { units: 'kilometers' }));
+            }
+            return chunks.length ? chunks : [line];
+        }
+
+        function chunkBBoxObj(line, bufferKm) {
+            const [west, south, east, north] = turf.bbox(line);
+            const latPad = bufferKm / 111;
+            const lonPad = bufferKm / (111 * Math.cos(((south + north) / 2) * Math.PI / 180));
+            return {
+                south: Number((south - latPad).toFixed(5)),
+                west: Number((west - lonPad).toFixed(5)),
+                north: Number((north + latPad).toFixed(5)),
+                east: Number((east + lonPad).toFixed(5))
+            };
+        }
+
+        function buildQuery(b) {
+            const bbox = `${b.south},${b.west},${b.north},${b.east}`;
+            return `[out:json][timeout:18];(
+                nw["amenity"~"^(restaurant|cafe|fast_food)$"](${bbox});
+                nw["tourism"~"^(attraction|museum|viewpoint)$"](${bbox});
+                nw["historic"~"monument|memorial|castle|ruins|archaeological_site|fort"](${bbox});
+                nw["man_made"="bridge"]["bridge"="viaduct"](${bbox});
+                nw["amenity"="place_of_worship"]["historic"](${bbox});
+                nw["amenity"="place_of_worship"]["wikipedia"](${bbox});
+            );out center qt;`;
+        }
+
+        async function querySingleOverpass(url, query, signal) {
+            const attempts = /kumi\.systems|private\.coffee/.test(url) ? 2 : 1;
+            for (let a = 0; a < attempts; a++) {
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+                    body: 'data=' + encodeURIComponent(query),
+                    signal
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const ct = res.headers.get('content-type') || '';
+                if (!ct.includes('json')) {
+                    if (a + 1 < attempts) { await sleep(180); continue; }
+                    throw new Error('JSON dışı yanıt');
+                }
+                const data = await res.json();
+                if (!data || !Array.isArray(data.elements)) throw new Error('Geçersiz Overpass yanıtı');
+                if (data.remark && /timed out|out of memory|runtime error/i.test(data.remark)) {
+                    throw new Error(data.remark);
+                }
+                return data.elements;
+            }
+            throw new Error('Yanıt alınamadı');
+        }
+
+        function raceOverpassWave(urls, query, token, timeoutMs = 14000) {
+            return new Promise((resolve) => {
+                const controllers = [];
+                let settled = false;
+                let remaining = urls.length;
+
+                const finish = (result) => {
+                    if (settled) return;
+                    settled = true;
+                    controllers.forEach((c) => { try { c.abort(); } catch {} });
+                    resolve(result);
+                };
+
+                urls.forEach((url) => {
+                    const controller = new AbortController();
+                    controllers.push(controller);
+                    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+                    querySingleOverpass(url, query, controller.signal)
+                        .then((elements) => {
+                            clearTimeout(timer);
+                            if (token !== state.token) { finish(null); return; }
+                            finish(elements);
+                        })
+                        .catch(() => {
+                            clearTimeout(timer);
+                            remaining--;
+                            if (remaining <= 0) finish(undefined);
+                        });
+                });
+            });
+        }
+
+        async function fetchWikidataBackup(b, token) {
+            const sparql = `
+                SELECT ?item ?itemLabel ?coord ?type ?article WHERE {
+                    SERVICE wikibase:box {
+                        ?item wdt:P625 ?coord .
+                        bd:serviceParam wikibase:cornerSouthWest "Point(${b.west} ${b.south})"^^geo:wktLiteral .
+                        bd:serviceParam wikibase:cornerNorthEast "Point(${b.east} ${b.north})"^^geo:wktLiteral .
+                    }
+                    ?item wdt:P31 ?type .
+                    VALUES ?type {
+                        wd:Q32815 wd:Q16970 wd:Q44613 wd:Q33506 wd:Q23413 wd:Q570116
+                        wd:Q839954 wd:Q4989906 wd:Q12280 wd:Q11707 wd:Q30022 wd:Q22698
+                        wd:Q34038 wd:Q23397 wd:Q751876 wd:Q16560
+                    }
+                    OPTIONAL {
+                        ?article schema:about ?item ;
+                                 schema:isPartOf <https://tr.wikipedia.org/> .
+                    }
+                    SERVICE wikibase:label { bd:serviceParam wikibase:language "tr,en". }
+                } LIMIT 160
+            `;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 14000);
+            try {
+                const res = await fetch(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`, {
+                    headers: { 'Accept': 'application/sparql-results+json' },
+                    signal: controller.signal
+                });
+                if (!res.ok || token !== state.token) return [];
+                const data = await res.json();
+                const out = [];
+                for (const row of (data.results?.bindings || [])) {
+                    const name = row.itemLabel?.value;
+                    const coord = row.coord?.value;
+                    if (!name || /^Q\d+$/.test(name) || !coord) continue;
+                    const m = coord.match(/Point\(([-\d.]+)\s+([-\d.]+)\)/i);
+                    if (!m) continue;
+                    const lon = parseFloat(m[1]);
+                    const lat = parseFloat(m[2]);
+                    const qid = (row.type?.value || '').split('/').pop();
+                    const tags = { name };
+
+                    if (qid === 'Q32815') { tags.amenity = 'place_of_worship'; tags.religion = 'muslim'; tags.historic = 'yes'; }
+                    else if (qid === 'Q16970' || qid === 'Q44613') { tags.amenity = 'place_of_worship'; tags.religion = 'christian'; tags.historic = 'yes'; }
+                    else if (qid === 'Q33506') { tags.tourism = 'museum'; }
+                    else if (qid === 'Q11707') { tags.amenity = 'restaurant'; }
+                    else if (qid === 'Q30022') { tags.amenity = 'cafe'; }
+                    else if (['Q23413', 'Q839954', 'Q4989906', 'Q751876', 'Q16560', 'Q12280'].includes(qid)) { tags.historic = 'monument'; }
+                    else { tags.tourism = 'attraction'; }
+
+                    const art = row.article?.value || '';
+                    const wm = art.match(/tr\.wikipedia\.org\/wiki\/(.+)$/);
+                    if (wm) {
+                        try { tags['wikipedia:tr'] = decodeURIComponent(wm[1]).replace(/_/g, ' '); } catch {}
+                    }
+
+                    const idNum = (row.item?.value || '').split('/').pop() || `${lat}_${lon}`;
+                    out.push({ type: 'wd', id: idNum, lat, lon, tags });
+                }
+                return out;
+            } catch {
+                return [];
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchNominatimFoodBackup(b, token) {
+            const viewbox = `${b.west},${b.north},${b.east},${b.south}`;
+            const out = [];
+            for (const q of ['restaurant', 'cafe']) {
+                if (token !== state.token) return [];
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 10000);
+                try {
+                    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${q}&viewbox=${viewbox}&bounded=1&limit=40&accept-language=tr`;
+                    const res = await fetch(url, { signal: controller.signal });
+                    if (res.ok) {
+                        const arr = await res.json();
+                        for (const item of arr) {
+                            const lat = parseFloat(item.lat);
+                            const lon = parseFloat(item.lon);
+                            const name = (item.name || (item.display_name || '').split(',')[0] || '').trim();
+                            if (!Number.isFinite(lat) || !Number.isFinite(lon) || !name) continue;
+                            out.push({
+                                type: 'nom',
+                                id: item.osm_id || `${q}_${lat}_${lon}`,
+                                lat, lon,
+                                tags: { name, amenity: q }
+                            });
+                        }
+                    }
+                } catch {} finally {
+                    clearTimeout(timer);
+                }
+                await sleep(1050);
+            }
+            return out;
+        }
+
+        async function fetchChunk(b, token) {
+            const query = buildQuery(b);
+            for (const wave of OVERPASS_WAVES) {
+                if (token !== state.token) return { elements: null, source: 'cancelled' };
+                const res = await raceOverpassWave(wave, query, token, 14000);
+                if (res === null) return { elements: null, source: 'cancelled' };
+                if (Array.isArray(res)) return { elements: res, source: 'overpass' };
+            }
+
+            if (token !== state.token) return { elements: null, source: 'cancelled' };
+            const [wd, food] = await Promise.all([
+                fetchWikidataBackup(b, token),
+                fetchNominatimFoodBackup(b, token)
+            ]);
+            if (token !== state.token) return { elements: null, source: 'cancelled' };
+            const combined = [...wd, ...food];
+            return combined.length
+                ? { elements: combined, source: 'backup' }
+                : { elements: undefined, source: 'failed' };
+        }
+
+        function drawBuffer(bufferKm) {
+            try {
+                const buffered = turf.buffer(state.routeLine, bufferKm, { units: 'kilometers' });
+                state.buffer = L.geoJSON(buffered, {
+                    style: getBufferStyle(isDarkMode())
+                }).addTo(map);
+                map.fitBounds(state.buffer.getBounds(), { padding: [36, 36] });
+            } catch (err) { console.warn('Koridor çizilemedi:', err); }
+        }
+
+        async function fetchPlaces(token, bufferKm) {
+            drawBuffer(bufferKm);
+            const chunks = splitRoute(state.routeLine);
+            const merged = new Map();
+            let failed = 0;
+            let usedBackup = false;
+
+            for (let i = 0; i < chunks.length; i++) {
+                const pct = Math.round(((i + 0.3) / chunks.length) * 100);
+                showStatus(`Güzergah taranıyor (${i + 1}/${chunks.length})...`, { loading: true, progress: pct });
+
+                const b = chunkBBoxObj(chunks[i], bufferKm);
+                const result = await fetchChunk(b, token);
+                if (result.elements === null || token !== state.token) return;
+                if (result.elements === undefined) { failed++; continue; }
+                if (result.source === 'backup') usedBackup = true;
+                result.elements.forEach((el) => merged.set(`${el.type}/${el.id}`, el));
+            }
+
+            setBusy(false);
+            if (failed === chunks.length) {
+                showStatus('Mekan verileri alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.', { error: true });
+                return;
+            }
+
+            state.places = buildPlaces([...merged.values()], bufferKm);
+            state.page = 1;
+            updateCategoryCounts();
+            $('route-desc').innerText = `${bufferKm} km koridorda ${state.places.length} mekan bulundu.`;
+
+            if (merged.size === 0) showStatus('Bu bölgede kayıtlı mekan bulunamadı. Koridoru biraz genişletmeyi deneyin.', { error: true });
+            else if (state.places.length === 0) showStatus(`${merged.size} sonuç geldi ancak ${bufferKm} km koridorun dışında kaldı.`, { error: true });
+            else if (usedBackup) showStatus('Overpass yoğun olduğu için yedek kaynaklardan (Wikidata & OSM) yüklendi.');
+            else if (failed > 0) showStatus(`Rotanın ${failed}/${chunks.length} bölümü yüklenemedi.`);
+            else hideStatus();
+
+            render();
+        }
+
+        function classifyPlace(tags) {
+            const name = (tags.name || tags['name:tr'] || '').toLocaleLowerCase('tr-TR');
+            const make = (text, emoji, typeLabel, flags) => ({ text, emoji, typeLabel, food: false, sight: false, worship: false, ...flags });
+
+            if (tags.amenity === 'place_of_worship') {
+                const muslim = tags.religion === 'muslim' || /cami|ayasofya/.test(name);
+                const christian = tags.religion === 'christian' || /kilise|manastır|sümela/.test(name);
+                const notable = FAMOUS_WORSHIP.some((w) => name.includes(w)) || tags.historic || tags.wikipedia ||
+                                tags['wikipedia:tr'] || ['attraction', 'museum'].includes(tags.tourism);
+                if (notable) {
+                    const text = muslim ? '🕌 Tarihi Cami' : christian ? '⛪ Tarihi Kilise / Manastır' : '🏛️ Tarihi İbadethane';
+                    return make(text, muslim ? '🕌' : christian ? '⛪' : '🏛️', 'Tarihi Yer / İbadet', { sight: true, worship: true });
+                }
+                const text = muslim ? '🕌 Cami / Mescit' : christian ? '⛪ Kilise' : tags.religion === 'jewish' ? '🕍 Sinagog' : '🕌 İbadethane';
+                return make(text, muslim ? '🕌' : christian ? '⛪' : tags.religion === 'jewish' ? '🕍' : '🕌', 'İbadet', { worship: true });
+            }
+
+            if (FOOD_LABELS[tags.amenity]) {
+                return make(FOOD_LABELS[tags.amenity], tags.amenity === 'cafe' ? '☕' : tags.amenity === 'fast_food' ? '🍔' : '🍽️', 'Restoran / Kafe', { food: true });
+            }
+
+            const sight = { sight: true };
+            if ((tags.man_made === 'bridge' && tags.bridge === 'viaduct') || tags.railway === 'viaduct') return make('🌉 Viyadük', '🌉', 'Mühendislik Yapısı', sight);
+            if (tags.tourism === 'viewpoint') return make('🏞️ Manzara Noktası', '🏞️', 'Manzara', sight);
+            if (tags.tourism === 'museum') return make('🖼️ Müze', '🖼️', 'Müze', sight);
+            if (tags.historic || tags.tourism === 'monument') return make('🏛️ Tarihi Yer', '🏛️', 'Tarihi', sight);
+            if (tags.tourism === 'attraction') return make('📍 Gezilecek Yer', '📍', 'Turistik', sight);
+            return make('📍 Diğer', '📍', 'Mekan', sight);
+        }
+
+        function buildPlaces(elements, bufferKm) {
+            const seen = new Set();
+            const places = [];
+            for (const el of elements) {
+                const tags = el.tags || {};
+                if (tags.disused || tags.demolished || tags.abandoned) continue;
+                const lat = el.lat ?? el.center?.lat;
+                const lon = el.lon ?? el.center?.lon;
+                if (lat == null || lon == null) continue;
+
+                const key = placeKey(lat, lon);
+                if (seen.has(key)) continue;
+
+                const { dist, location } = turf.nearestPointOnLine(state.routeLine, turf.point([lon, lat]), { units: 'kilometers' }).properties;
+                if (dist > bufferKm) continue;
+                seen.add(key);
+
+                const info = classifyPlace(tags);
+                const ownName = tags.name || tags['name:tr'];
+                places.push({
+                    key, lat, lon, tags, info, hasName: !!ownName,
+                    name: ownName || `${info.text} (isimsiz)`,
+                    routeKm: location,
+                    notable: !!(tags.wikipedia || tags['wikipedia:tr'])
+                });
+            }
+            const rank = (p) => (p.notable ? 0 : p.hasName ? 1 : 2);
+            return places.sort((a, b) => rank(a) - rank(b) || a.routeKm - b.routeKm);
+        }
+
+        function updateCategoryCounts() {
+            $('count-all').innerText = state.places.filter((p) => FILTERS.all(p.info)).length;
+            $('count-food').innerText = state.places.filter((p) => FILTERS.food(p.info)).length;
+            $('count-sight').innerText = state.places.filter((p) => FILTERS.sight(p.info)).length;
+            $('count-worship').innerText = state.places.filter((p) => FILTERS.worship(p.info)).length;
+        }
+
+        function setCategory(cat) {
+            $('category-filter').value = cat;
+            document.querySelectorAll('.cat-chip').forEach((btn) => btn.classList.toggle('active', btn.dataset.cat === cat));
+            if (!state.routeLine) return;
+            state.page = 1;
+            render();
+        }
+
+        function addMarker(p) {
+            const color = p.info.food ? '#22c55e' : (p.info.worship && !p.info.sight ? '#818cf8' : '#f59e0b');
+            const strokeColor = isDarkMode() ? '#0e1420' : '#ffffff';
+            const marker = L.circleMarker([p.lat, p.lon], {
+                radius: 7, fillColor: color, color: strokeColor, weight: 2, opacity: 1, fillOpacity: 0.95
+            });
+            marker.bindPopup(`<b>${esc(p.name)}</b><br><small>${esc(p.info.text)} • ${p.routeKm.toFixed(0)} km</small>`);
+            marker.on('mouseover', () => marker.openPopup());
+            marker.on('mouseout', () => marker.closePopup());
+            marker.on('click', () => selectPlace(p, false));
+            markers.addLayer(marker);
+        }
+
+        function createCard(p) {
+            const cls = p.info.food ? 'food' : (p.info.worship && !p.info.sight ? 'worship' : 'sight');
+            const card = document.createElement('div');
+            card.className = `stop-card card-${cls}${state.selected === p ? ' active' : ''}`;
+            card.dataset.key = p.key;
+            card.innerHTML = `
+                <div class="stop-header">
+                    <span class="category-badge ${cls}">${esc(p.info.text)}</span>
+                    <span class="stop-meta">${isPinned(p) ? '<span class="pin-dot">★</span>' : ''}${p.routeKm.toFixed(0)} km</span>
+                </div>
+                <h4>${esc(p.name)}</h4>
+            `;
+            card.addEventListener('click', () => {
+                selectPlace(p, true);
+                if (window.innerWidth <= 900) setSidebarOpen(false);
+            });
+            return card;
+        }
+
+        function render() {
+            markers.clearLayers();
+            const list = $('results-list');
+            const pager = $('poi-pagination-controls');
+            list.innerHTML = '';
+            pager.style.display = 'none';
+
+            const filter = FILTERS[$('category-filter').value] || FILTERS.all;
+            const items = state.places.filter((p) => filter(p.info));
+
+            if (!items.length) {
+                list.innerHTML = '<div class="placeholder-state"><div class="placeholder-icon">🔍</div><p>Bu kategoride mekan bulunamadı.</p></div>';
+                return;
+            }
+
+            const pageCount = Math.ceil(items.length / PAGE_SIZE);
+            state.page = Math.min(Math.max(state.page, 1), pageCount);
+
+            const summary = document.createElement('div');
+            summary.className = 'result-summary';
+            summary.innerHTML = `${esc(state.label)} arasında <strong>${items.length}</strong> nokta`;
+            list.appendChild(summary);
+
+            items.forEach(addMarker);
+            items.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE).forEach((p) => list.appendChild(createCard(p)));
+
+            if (pageCount > 1) {
+                pager.style.display = 'flex';
+                $('page-info-poi').innerText = `${state.page} / ${pageCount}`;
+                $('btn-prev-poi').disabled = state.page === 1;
+                $('btn-next-poi').disabled = state.page === pageCount;
+            }
+        }
+
+        function renderPinnedBar() {
+            const bar = $('pinned-bar');
+            if (!state.stops.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+            bar.style.display = 'flex';
+            bar.innerHTML = '';
+            [...state.stops].sort((a, b) => a.distance - b.distance).forEach((s) => {
+                const pill = document.createElement('div');
+                pill.className = 'pinned-pill';
+                pill.innerHTML = `★ <span>${esc(s.name)}</span>`;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.innerText = '×';
+                btn.addEventListener('click', () => {
+                    const targetKey = placeKey(s.lat, s.lon);
+                    state.stops = state.stops.filter((item) => placeKey(item.lat, item.lon) !== targetKey);
+                    if (state.selected && state.selected.key === targetKey) updatePinButton(state.selected);
+                    rebuildWaypoints();
+                    render();
+                });
+                pill.appendChild(btn);
+                bar.appendChild(pill);
+            });
+        }
+
+        function changePage(step) { state.page += step; render(); $('results-list').scrollTo({ top: 0, behavior: 'smooth' }); }
+
+        const isPinned = (p) => state.stops.some((s) => placeKey(s.lat, s.lon) === p.key);
+        function openDetailPanel() { $('details-panel').classList.add('open'); }
+        function closeDetailPanel() { $('details-panel').classList.remove('open'); }
+
+        function resetDetailPanel() {
+            $('detail-title').innerText = 'Mekan Seçilmedi';
+            $('detail-category').innerText = 'Listeden veya haritadan bir noktaya tıklayın';
+            $('detail-badge').innerText = 'Nokta Detayı';
+            $('detail-emoji').innerText = '📍';
+            $('detail-image').className = 'card-image';
+            $('detail-image').style.backgroundImage = '';
+            $('detail-extract').style.display = 'none';
+            $('detail-info-list').innerHTML = `
+                <div class="info-item"><span>Mekan Tipi</span><strong>--</strong></div>
+                <div class="info-item"><span>Başlangıçtan Mesafe</span><strong>--</strong></div>
+            `;
+            $('btn-add-route').disabled = true;
+            $('btn-add-route').classList.remove('is-pinned');
+            $('btn-add-route').innerText = 'Rotaya Sabitle';
+        }
+
+        function updatePinButton(p) {
+            const pin = $('btn-add-route');
+            const pinned = isPinned(p);
+            pin.disabled = false;
+            pin.classList.toggle('is-pinned', pinned);
+            pin.innerText = pinned ? '✕ Rotadan Çıkar' : '★ Rotaya Sabitle';
+        }
+
+        function selectPlace(p, zoom) {
+            state.selected = p;
+            document.querySelectorAll('.stop-card').forEach((c) => c.classList.toggle('active', c.dataset.key === p.key));
+            if (zoom) map.setView([p.lat, p.lon], 14, { animate: true });
+
+            const cls = p.info.food ? 'food' : (p.info.worship && !p.info.sight ? 'worship' : 'sight');
+            $('detail-image').className = `card-image theme-${cls}`;
+            $('detail-image').style.backgroundImage = '';
+            $('detail-emoji').innerText = p.info.emoji;
+            $('detail-badge').innerText = p.info.typeLabel;
+            $('detail-title').innerText = p.name;
+            $('detail-category').innerText = p.info.text;
+            $('detail-extract').style.display = 'none';
+
+            const rows = [
+                ['Mekan Tipi', p.info.typeLabel],
+                ['Başlangıçtan Mesafe', `${p.routeKm.toFixed(1)} km`]
+            ];
+            const t = p.tags;
+            const loc = [t['addr:district'], t['addr:city'] || t['addr:province']].filter(Boolean).join(', ');
+            if (loc) rows.push(['Konum', loc]);
+            if (t.cuisine) rows.push(['Mutfak', t.cuisine.replace(/;/g, ', ')]);
+            if (t.opening_hours) rows.push(['Çalışma Saatleri', t.opening_hours]);
+            if (t.phone || t['contact:phone']) rows.push(['Telefon', t.phone || t['contact:phone']]);
+
+            $('detail-info-list').innerHTML = rows.map(([k, v]) => `<div class="info-item"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('');
+            const query = p.hasName ? `${p.name} ${p.lat},${p.lon}` : `${p.lat},${p.lon}`;
+            $('btn-reviews').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+
+            updatePinButton(p);
+            openDetailPanel();
+            loadPlaceWikipedia(p);
+        }
+
+        async function loadPlaceWikipedia(p) {
+            const ref = p.tags['wikipedia:tr'] ? `tr:${p.tags['wikipedia:tr']}` : p.tags.wikipedia;
+            const i = ref ? ref.indexOf(':') : -1;
+            if (i < 1) return;
+            const lang = ref.slice(0, i);
+            const title = ref.slice(i + 1);
+            if (!/^[a-z-]{2,12}$/.test(lang)) return;
+
+            try {
+                const res = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (state.selected !== p) return;
+
+                if (data.thumbnail?.source && /^https:\/\//.test(data.thumbnail.source)) {
+                    $('detail-image').style.backgroundImage = `url("${data.thumbnail.source}")`;
+                    $('detail-image').classList.add('has-photo');
+                }
+                if (data.extract) {
+                    $('detail-extract').innerText = data.extract.length > 200 ? data.extract.slice(0, 197).trim() + '...' : data.extract;
+                    $('detail-extract').style.display = 'block';
+                }
+            } catch {}
+        }
+
+        $('btn-close-detail').addEventListener('click', closeDetailPanel);
+        $('btn-add-route').addEventListener('click', () => {
+            const p = state.selected;
+            if (!p || !state.routing) return;
+            if (isPinned(p)) state.stops = state.stops.filter((s) => placeKey(s.lat, s.lon) !== p.key);
+            else state.stops.push({ lat: p.lat, lon: p.lon, name: p.name, distance: p.routeKm });
+            updatePinButton(p);
+            rebuildWaypoints();
+            render();
+        });
+
+        $('radius').addEventListener('input', (e) => {
+            $('radius-val').innerText = e.target.value;
+            syncRangeTrack();
+        });
+
+        $('btn-swap-cities').addEventListener('click', () => {
+            const s = $('start-input').value;
+            $('start-input').value = $('end-input').value;
+            $('end-input').value = s;
+        });
+
+        document.querySelectorAll('.cat-chip').forEach((btn) => btn.addEventListener('click', () => setCategory(btn.dataset.cat)));
+        $('btn-prev-poi').addEventListener('click', () => changePage(-1));
+        $('btn-next-poi').addEventListener('click', () => changePage(1));
+
+        function triggerSearch() {
+            const start = $('start-input').value.trim();
+            const end = $('end-input').value.trim();
+            if (!start || !end) {
+                ozelModalGoster({ icon: '📍', title: 'Eksik Bilgi', desc: 'Lütfen başlangıç ve varış şehirlerini girin.' });
+                return;
+            }
+            startSearch(start, end, parseFloat($('radius').value));
+        }
+
+        $('btn-search').addEventListener('click', triggerSearch);
+        ['start-input', 'end-input'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') triggerSearch(); }));
+
+        $('btn-clear').addEventListener('click', () => {
+            state.token++;
+            setBusy(false);
+            hideStatus();
+            $('start-input').value = '';
+            $('end-input').value = '';
+            clearMap();
+            Object.assign(state, { routeLine: null, start: null, end: null, label: '', places: [], selected: null, stops: [], page: 1 });
+            updateCategoryCounts();
+            renderPinnedBar();
+            $('results-list').innerHTML = EMPTY_LIST_HTML;
+            $('poi-pagination-controls').style.display = 'none';
+            $('route-title').innerText = 'Rota Genel Bakışı';
+            $('route-desc').innerText = 'İki şehir seçin, yol üzerindeki mekanları keşfedin.';
+            $('route-stats').classList.remove('visible');
+            $('btn-save-route-memory').style.display = 'none';
+            closeDetailPanel();
+            resetDetailPanel();
+            map.setView([39.0, 35.0], 6);
+        });
+
+        function setupAutocomplete(inputId) {
+            const input = $(inputId);
+            const box = document.createElement('ul');
+            box.className = 'suggestions-list';
+            input.closest('.input-box').appendChild(box);
+            input.addEventListener('input', () => {
+                const val = input.value.trim().toLocaleLowerCase('tr-TR');
+                const matches = val ? Object.keys(CITY_COORDINATES).filter((c) => c.startsWith(val)).slice(0, 8) : [];
+                box.innerHTML = '';
+                box.style.display = matches.length ? 'block' : 'none';
+                matches.forEach((city) => {
+                    const li = document.createElement('li');
+                    li.innerText = titleCase(city);
+                    li.addEventListener('click', () => { input.value = li.innerText; box.style.display = 'none'; });
+                    box.appendChild(li);
+                });
+            });
+            document.addEventListener('click', (e) => { if (e.target !== input) box.style.display = 'none'; });
+        }
+
+        /* ================= Emoji Seçicili Rota Kaydetme ================= */
+        let selectedRouteEmoji = '🧭';
+
+        function selectSaveEmoji(emoji, bg) {
+            selectedRouteEmoji = emoji;
+            const previewPin = $('save-preview-emoji');
+            previewPin.textContent = emoji;
+            previewPin.style.background = bg || 'var(--sky-bg)';
+            previewPin.style.transform = 'scale(1.12)';
+            setTimeout(() => { previewPin.style.transform = 'scale(1)'; }, 160);
+
+            document.querySelectorAll('#save-emoji-picker .route-emoji-btn').forEach((btn) => {
+                btn.classList.toggle('selected', btn.dataset.emoji === emoji);
+            });
+        }
+
+        $('save-emoji-picker').addEventListener('click', (e) => {
+            const btn = e.target.closest('.route-emoji-btn');
+            if (!btn) return;
+            selectSaveEmoji(btn.dataset.emoji, btn.dataset.bg);
+        });
+
+        $('btn-save-route-memory').addEventListener('click', () => {
+            const start = $('start-input').value.trim();
+            const end = $('end-input').value.trim();
+            if (!start || !end) {
+                ozelModalGoster({ icon: '⚠️', title: 'Uyarı', desc: 'Lütfen önce bir rota oluşturun!' });
+                return;
+            }
+            const distText = $('route-distance').innerText.replace('🛣️ ', '').trim() || 'Kayıtlı rota';
+            $('save-preview-title').textContent = `${titleCase(start)} → ${titleCase(end)}`;
+            $('save-preview-sub').textContent = `${distText} · ${state.stops.length} durak`;
+            $('save-route-note').value = '';
+            selectSaveEmoji('🧭', 'var(--sky-bg)');
+            $('save-route-modal').classList.add('active');
+        });
+
+        $('btn-save-modal-confirm').addEventListener('click', () => {
+            const start = $('start-input').value.trim();
+            const end = $('end-input').value.trim();
+            if (!start || !end) { kapatSaveModal(); return; }
+
+            const now = new Date();
+            const rotalar = readJSON('gezgin_kayitli_rotalar', []);
+            const distText = $('route-distance').innerText.replace('🛣️ ', '');
+            const chosenEmoji = selectedRouteEmoji || '🧭';
+
+            rotalar.push({
+                id: Date.now(),
+                baslangic: titleCase(start),
+                bitis: titleCase(end),
+                mesafe: `Toplam Mesafe: ${distText}`,
+                not: $('save-route-note').value.trim(),
+                emoji: chosenEmoji,
+                tarih: now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+                bufferKm: parseFloat($('radius').value),
+                kategori: $('category-filter').value,
+                addedStops: [...state.stops]
+            });
+
+            localStorage.setItem('gezgin_kayitli_rotalar', JSON.stringify(rotalar));
+            kapatSaveModal();
+
+            ozelModalGoster({
+                icon: chosenEmoji,
+                title: 'Rota Kaydedildi',
+                desc: "Harika! Rotan seçtiğin emoji ve duraklarıyla birlikte kaydedildi. Ana ekrandan veya 'Kayıtlı Rotalarım' sayfasından hemen açabilirsin."
+            });
+        });
+
+        function loadSavedRoute() {
+            let route = null;
+            const savedId = localStorage.getItem('gezgin_load_route_id');
+            if (savedId) {
+                localStorage.removeItem('gezgin_load_route_id');
+                route = readJSON('gezgin_kayitli_rotalar', []).find((r) => r.id == savedId) || null;
+            }
+            const shared = readJSON('gezgin_load_shared_route', null);
+            if (shared) {
+                localStorage.removeItem('gezgin_load_shared_route');
+                route = shared;
+            }
+            if (!route) return;
+            const km = route.bufferKm || 10;
+            $('start-input').value = route.baslangic;
+            $('end-input').value = route.bitis;
+            $('radius').value = km;
+            $('radius-val').innerText = km;
+            syncRangeTrack();
+            if (route.kategori) setCategory(route.kategori);
+            startSearch(route.baslangic, route.bitis, km, route.addedStops || []);
+        }
+
+        syncRangeTrack();
+        applyTheme(localStorage.getItem('gezgin_theme') === 'dark' ? 'dark' : 'light');
+        $('results-list').innerHTML = EMPTY_LIST_HTML;
+        setupAutocomplete('start-input');
+        setupAutocomplete('end-input');
+        loadSavedRoute();
+    </script>
+</body>
+</html>

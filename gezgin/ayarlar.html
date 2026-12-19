@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gezgin — Sistem Ayarları</title>
+    <link rel="icon" type="image/jpeg" href="gezgin icon.jpg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        if (localStorage.getItem('gezgin_auth') !== 'true') {
+            window.location.replace('login.html');
+        }
+    </script>
+
+    <style>
+        /* ================= Canlı & Dokunsal Tasarım Sistemi ================= */
+        :root {
+            --bg: #f5f7fb;
+            --surface: #ffffff;
+            --surface-2: #eef2f7;
+            --border: #e2e8f0;
+            --ink: #111827;
+            --muted: #64748b;
+
+            --green: #16a34a;
+            --green-dark: #15803d;
+            --green-bg: #dcfce7;
+
+            --coral: #ff5a5f;
+            --coral-dark: #e03e44;
+            --coral-bg: #ffe4e6;
+
+            --sky: #0ea5e9;
+            --sky-dark: #0284c7;
+            --sky-bg: #e0f2fe;
+
+            --indigo: #6366f1;
+            --indigo-dark: #4f46e5;
+            --indigo-bg: #e0e7ff;
+
+            --amber: #f59e0b;
+            --amber-bg: #fef3c7;
+
+            --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06);
+            --shadow-hover: 0 16px 32px rgba(15, 23, 42, 0.11);
+        }
+
+        body.dark-theme {
+            --bg: #11161f;
+            --surface: #19212e;
+            --surface-2: #222c3d;
+            --border: #2a3548;
+            --ink: #f8fafc;
+            --muted: #94a3b8;
+
+            --green: #22c55e;
+            --green-dark: #16a34a;
+            --green-bg: rgba(34, 197, 94, 0.16);
+
+            --coral: #ff6b70;
+            --coral-dark: #e11d48;
+            --coral-bg: rgba(255, 107, 112, 0.16);
+
+            --sky: #38bdf8;
+            --sky-dark: #0284c7;
+            --sky-bg: rgba(56, 189, 248, 0.16);
+
+            --indigo: #818cf8;
+            --indigo-dark: #6366f1;
+            --indigo-bg: rgba(129, 140, 248, 0.16);
+
+            --amber: #fbbf24;
+            --amber-bg: rgba(251, 191, 36, 0.16);
+
+            --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.28);
+            --shadow-hover: 0 18px 36px rgba(0, 0, 0, 0.42);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            min-height: 100dvh;
+            background: var(--bg);
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 16px 48px;
+            overflow-x: hidden;
+            transition: background 0.25s ease, color 0.25s ease;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ================= Simetrik Sabit Nokta Izgarası ================= */
+        #dot-grid-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ================= Ana Konteyner ================= */
+        .container {
+            width: 100%;
+            max-width: 640px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= Üst Bar ================= */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .btn-back-text {
+            height: 42px;
+            padding: 0 14px;
+            border-radius: 13px;
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            background: var(--surface);
+            color: var(--ink);
+            font-weight: 800;
+            font-size: 13.5px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .btn-back-text:hover {
+            border-color: var(--indigo);
+            color: var(--indigo);
+            transform: translateY(-2px);
+        }
+
+        .btn-back-text:active { transform: translateY(1px); border-bottom-width: 2px; }
+
+        .page-header h2 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+        }
+
+        .version-pill {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 99px;
+            background: var(--indigo-bg);
+            color: var(--indigo);
+            border: 2px solid var(--border);
+        }
+
+        /* ================= Dokunsal Kartlar ================= */
+        .app-card {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-bottom-width: 5px;
+            border-radius: 22px;
+            padding: 24px;
+            box-shadow: var(--shadow-card);
+            transition: background 0.25s ease, border-color 0.25s ease;
+        }
+
+        .app-card.accent-indigo { border-bottom-color: var(--indigo); }
+        .app-card.accent-sky { border-bottom-color: var(--sky); }
+        .app-card.accent-coral { border-bottom-color: var(--coral); }
+
+        .settings-card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .settings-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            background: var(--indigo);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px 0 var(--indigo-dark);
+            flex-shrink: 0;
+        }
+
+        .settings-icon svg { width: 23px; height: 23px; stroke-width: 2.2; }
+
+        .settings-title-wrap h3 {
+            font-size: 18.5px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+        }
+
+        .settings-title-wrap p {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* ================= Tema Seçenek Kartları ================= */
+        .theme-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 22px;
+        }
+
+        .theme-card {
+            background: var(--surface-2);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            border-radius: 18px;
+            padding: 15px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            position: relative;
+            color: var(--ink);
+            width: 100%;
+        }
+
+        .theme-card:hover { transform: translateY(-3px); border-color: var(--indigo); }
+        .theme-card:active { transform: translateY(0); border-bottom-width: 2px; }
+
+        .theme-card.active {
+            border-color: var(--green);
+            background: var(--surface);
+            box-shadow: 0 0 0 3px var(--green-bg);
+        }
+
+        .check-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 26px;
+            height: 26px;
+            background: var(--green);
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 3px 0 var(--green-dark);
+            z-index: 2;
+        }
+
+        .check-icon svg { width: 13px; height: 13px; stroke-width: 3.2; }
+        .theme-card.active .check-icon { opacity: 1; transform: scale(1); }
+
+        /* Mini Tema Önizleme */
+        .theme-preview {
+            width: 100%;
+            height: 84px;
+            border-radius: 12px;
+            padding: 9px;
+            display: grid;
+            grid-template-columns: 38% 1fr;
+            gap: 8px;
+            border: 2px solid rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+        }
+
+        .preview-light { background: #e8eef6; }
+        .preview-light .pv-sidebar {
+            background: #ffffff;
+            border-radius: 7px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .preview-light .pv-line { height: 6px; border-radius: 99px; background: #cbd5e1; }
+        .preview-light .pv-line.accent { background: #16a34a; width: 70%; }
+        .preview-light .pv-map { background: #f8fafc; border-radius: 7px; position: relative; }
+
+        .preview-dark { background: #0e131b; border-color: #2a3548; }
+        .preview-dark .pv-sidebar {
+            background: #19212e;
+            border-radius: 7px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .preview-dark .pv-line { height: 6px; border-radius: 99px; background: #334155; }
+        .preview-dark .pv-line.accent { background: #22c55e; width: 70%; }
+        .preview-dark .pv-map { background: #131924; border-radius: 7px; position: relative; }
+
+        .pv-route {
+            position: absolute;
+            inset: 15px 12px;
+            border: 2.5px dashed #0ea5e9;
+            border-color: transparent transparent #0ea5e9 #22c55e;
+            border-radius: 50%;
+            transform: rotate(-25deg);
+        }
+
+        .pv-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #fff; }
+        .pv-dot.a { background: #22c55e; top: 13px; left: 15px; }
+        .pv-dot.b { background: #0ea5e9; bottom: 13px; right: 15px; }
+
+        .theme-meta { display: flex; align-items: center; gap: 10px; }
+
+        .theme-badge-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .theme-badge-icon.sun { background: var(--amber-bg); color: #d97706; }
+        body.dark-theme .theme-badge-icon.sun { color: var(--amber); }
+        .theme-badge-icon.moon { background: var(--indigo-bg); color: var(--indigo); }
+
+        .theme-meta h4 { font-size: 14.5px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+        .theme-meta span { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+        /* ================= Aktif Hesap Özeti ================= */
+        .profile-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .profile-mini { display: flex; align-items: center; gap: 13px; }
+
+        .profile-mini-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            background: var(--sky-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .profile-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .profile-mini h3 { font-size: 16px; font-weight: 800; color: var(--ink); }
+        .profile-mini p { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+        .btn-profile-link {
+            padding: 10px 16px;
+            border-radius: 12px;
+            background: var(--sky-bg);
+            border: 2px solid transparent;
+            color: var(--sky);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 800;
+            transition: all 0.2s ease;
+        }
+
+        .btn-profile-link:hover { background: var(--sky); color: #fff; transform: translateY(-2px); }
+
+        /* ================= Oturum / Çıkış Kartı ================= */
+        .account-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .account-info h3 { font-size: 17px; font-weight: 800; color: var(--ink); margin-bottom: 3px; }
+        .account-info p { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+        .btn-logout {
+            background: var(--coral);
+            color: #fff;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 13px;
+            font-size: 13.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 5px 0 var(--coral-dark);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        }
+
+        .btn-logout:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        .btn-logout:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--coral-dark); }
+
+        /* ================= Onay Modalı ================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 22, 31, 0.60);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+            padding: 16px;
+        }
+
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+
+        .modal-card {
+            background: var(--surface);
+            width: 100%;
+            max-width: 360px;
+            border-radius: 22px;
+            padding: 26px 22px 22px;
+            text-align: center;
+            box-shadow: var(--shadow-hover);
+            border: 2px solid var(--border);
+            border-bottom-width: 5px;
+            transform: scale(0.92);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.active .modal-card { transform: scale(1); }
+
+        .modal-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 12px;
+            border-radius: 16px;
+            background: var(--coral-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .modal-card h3 { color: var(--ink); font-size: 19px; font-weight: 800; margin-bottom: 8px; }
+        .modal-card p { color: var(--muted); font-size: 13.5px; margin-bottom: 20px; line-height: 1.5; font-weight: 500; }
+
+        .modal-buttons { display: flex; gap: 10px; }
+
+        .btn-cancel, .btn-confirm {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            background: var(--surface-2);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            color: var(--muted);
+        }
+
+        .btn-confirm {
+            border: none;
+            background: var(--coral);
+            color: #fff;
+            box-shadow: 0 4px 0 var(--coral-dark);
+        }
+
+        .btn-confirm:hover { filter: brightness(1.06); }
+
+        @media (max-width: 540px) {
+            .theme-options { grid-template-columns: 1fr; }
+            .app-card { padding: 20px 18px; }
+            .btn-logout { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        if (localStorage.getItem('gezgin_theme') === 'dark') {
+            document.body.classList.add('dark-theme');
+        }
+    </script>
+
+    <!-- Simetrik Sabit Nokta Izgarası -->
+    <canvas id="dot-grid-canvas" aria-hidden="true"></canvas>
+
+    <!-- Çıkış Onay Modalı -->
+    <div id="custom-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-icon">🚪</div>
+            <h3>Çıkış Yap</h3>
+            <p>Gezgin hesabınızdan çıkış yapmak istediğinize emin misiniz? Kayıtlı rotalarınız bu cihazda saklanmaya devam eder.</p>
+            <div class="modal-buttons">
+                <button type="button" class="btn-cancel" id="btn-modal-cancel">İptal</button>
+                <button type="button" class="btn-confirm" id="btn-modal-confirm">Evet, Çıkış Yap</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header class="page-header">
+            <a href="anaekran.html" class="btn-back-text">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Geri
+            </a>
+            <h2>Sistem Ayarları</h2>
+            <span class="version-pill">Gezgin v2</span>
+        </header>
+
+        <!-- Görünüm ve Tema -->
+        <section class="app-card accent-indigo">
+            <div class="settings-card-header">
+                <div class="settings-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+                    </svg>
+                </div>
+                <div class="settings-title-wrap">
+                    <h3>Görünüm ve Tema</h3>
+                    <p>Gezgin arayüzünü ve harita görünümünü dilediğin tonda kullan.</p>
+                </div>
+            </div>
+
+            <div class="theme-options">
+                <button type="button" class="theme-card card-light" id="card-light">
+                    <div class="check-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <div class="theme-preview preview-light" aria-hidden="true">
+                        <div class="pv-sidebar">
+                            <div class="pv-line accent"></div>
+                            <div class="pv-line"></div>
+                            <div class="pv-line" style="width: 85%;"></div>
+                            <div class="pv-line" style="width: 55%;"></div>
+                        </div>
+                        <div class="pv-map">
+                            <div class="pv-route"></div>
+                            <span class="pv-dot a"></span>
+                            <span class="pv-dot b"></span>
+                        </div>
+                    </div>
+                    <div class="theme-meta">
+                        <div class="theme-badge-icon sun">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"></circle>
+                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                            </svg>
+                        </div>
+                        <div>
+                            <h4>Aydınlık Mod</h4>
+                            <span>Ferah ve canlı gündüz teması</span>
+                        </div>
+                    </div>
+                </button>
+
+                <button type="button" class="theme-card card-dark" id="card-dark">
+                    <div class="check-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </div>
+                    <div class="theme-preview preview-dark" aria-hidden="true">
+                        <div class="pv-sidebar">
+                            <div class="pv-line accent"></div>
+                            <div class="pv-line"></div>
+                            <div class="pv-line" style="width: 85%;"></div>
+                            <div class="pv-line" style="width: 55%;"></div>
+                        </div>
+                        <div class="pv-map">
+                            <div class="pv-route"></div>
+                            <span class="pv-dot a"></span>
+                            <span class="pv-dot b"></span>
+                        </div>
+                    </div>
+                    <div class="theme-meta">
+                        <div class="theme-badge-icon moon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h4>Karanlık Mod</h4>
+                            <span>Göz yormayan gece teması</span>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- Aktif Hesap Özeti -->
+        <section class="app-card accent-sky profile-row">
+            <div class="profile-mini">
+                <div class="profile-mini-avatar" id="mini-avatar">👤</div>
+                <div>
+                    <h3 id="mini-name">Gezgin</h3>
+                    <p id="mini-meta">0 kayıtlı rota</p>
+                </div>
+            </div>
+            <a href="profil.html" class="btn-profile-link">Profili Düzenle →</a>
+        </section>
+
+        <!-- Oturum / Çıkış -->
+        <section class="app-card accent-coral account-section">
+            <div class="account-info">
+                <h3>Oturum Yönetimi</h3>
+                <p>Bu cihazdaki aktif Gezgin oturumunu güvenle sonlandırır.</p>
+            </div>
+            <button type="button" class="btn-logout" id="btn-logout">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                Sistemden Çıkış Yap
+            </button>
+        </section>
+    </div>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+
+        function readJSON(key, fallback) {
+            try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+        }
+
+        function temaDurumunuYukle() {
+            const isDark = (localStorage.getItem('gezgin_theme') || 'light') === 'dark';
+            document.body.classList.toggle('dark-theme', isDark);
+            $('card-dark').classList.toggle('active', isDark);
+            $('card-light').classList.toggle('active', !isDark);
+        }
+
+        function temayiAyarla(secilenTema) {
+            localStorage.setItem('gezgin_theme', secilenTema);
+            temaDurumunuYukle();
+        }
+
+        function hesapOzetiniYukle() {
+            const user = readJSON('gezgin_kullanici', null);
+            const routes = readJSON('gezgin_kayitli_rotalar', []);
+            if (user && user.isim) {
+                $('mini-name').textContent = user.isim;
+                const box = $('mini-avatar');
+                box.innerHTML = '';
+                if (typeof user.avatar === 'string' && user.avatar.startsWith('data:image')) {
+                    const img = document.createElement('img');
+                    img.src = user.avatar;
+                    img.alt = 'Profil';
+                    box.appendChild(img);
+                } else {
+                    box.textContent = user.avatar || '👤';
+                }
+            }
+            $('mini-meta').textContent = `${routes.length} kayıtlı rota · ${user?.email || 'Aktif hesap'}`;
+        }
+
+        function kapatModal() { $('custom-modal').classList.remove('active'); }
+
+        $('card-light').addEventListener('click', () => temayiAyarla('light'));
+        $('card-dark').addEventListener('click', () => temayiAyarla('dark'));
+        $('btn-logout').addEventListener('click', () => $('custom-modal').classList.add('active'));
+        $('btn-modal-cancel').addEventListener('click', kapatModal);
+        $('btn-modal-confirm').addEventListener('click', () => {
+            localStorage.removeItem('gezgin_auth');
+            window.location.replace('login.html');
+        });
+        $('custom-modal').addEventListener('click', (e) => { if (e.target === $('custom-modal')) kapatModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') kapatModal(); });
+
+        /* ================= Simetrik Sabit Nokta Izgarası ================= */
+        (function initDotGrid() {
+            const canvas = $('dot-grid-canvas');
+            const ctx = canvas.getContext('2d');
+            const SPACING = 36, BASE_RADIUS = 1.35, MAX_GROWTH = 2.15, HOVER_RADIUS = 110, LERP = 0.14;
+            let width = 0, height = 0, dots = [];
+            const mouse = { x: -9999, y: -9999, active: false };
+
+            function buildGrid() {
+                dots = [];
+                const cols = Math.floor(width / SPACING);
+                const rows = Math.floor(height / SPACING);
+                const ox = (width - cols * SPACING) / 2;
+                const oy = (height - rows * SPACING) / 2;
+                for (let r = 0; r <= rows; r++) {
+                    for (let c = 0; c <= cols; c++) {
+                        dots.push({ x: ox + c * SPACING, y: oy + r * SPACING, hover: 0 });
+                    }
+                }
+            }
+
+            function resize() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                buildGrid();
+            }
+
+            const resetMouse = () => { mouse.active = false; mouse.x = -9999; mouse.y = -9999; };
+            window.addEventListener('resize', resize);
+            window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
+            window.addEventListener('mouseout', (e) => { if (!e.relatedTarget) resetMouse(); });
+            window.addEventListener('blur', resetMouse);
+
+            function render() {
+                ctx.clearRect(0, 0, width, height);
+                const isDark = document.body.classList.contains('dark-theme');
+                for (let i = 0; i < dots.length; i++) {
+                    const d = dots[i];
+                    let target = 0;
+                    if (mouse.active) {
+                        const dist = Math.hypot(d.x - mouse.x, d.y - mouse.y);
+                        if (dist < HOVER_RADIUS) target = 1 - dist / HOVER_RADIUS;
+                    }
+                    d.hover += (target - d.hover) * LERP;
+                    if (d.hover < 0.001) d.hover = 0;
+
+                    const r = BASE_RADIUS + d.hover * MAX_GROWTH;
+                    const a = isDark ? 0.15 + d.hover * 0.78 : 0.13 + d.hover * 0.45;
+
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+                    if (d.hover > 0.01) {
+                        ctx.shadowBlur = 12 * d.hover;
+                        ctx.shadowColor = isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(99, 102, 241, 0.45)';
+                    } else {
+                        ctx.shadowBlur = 0;
+                    }
+                    ctx.fillStyle = isDark ? `rgba(255, 255, 255, ${a.toFixed(3)})` : `rgba(17, 24, 39, ${a.toFixed(3)})`;
+                    ctx.fill();
+                }
+                ctx.shadowBlur = 0;
+                requestAnimationFrame(render);
+            }
+
+            resize();
+            requestAnimationFrame(render);
+        })();
+
+        temaDurumunuYukle();
+        hesapOzetiniYukle();
+    </script>
+</body>
+</html>

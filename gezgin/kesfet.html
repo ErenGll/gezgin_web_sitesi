@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gezgin — Topluluk Keşfet</title>
+    <link rel="icon" type="image/jpeg" href="gezgin icon.jpg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        if (localStorage.getItem('gezgin_auth') !== 'true') {
+            window.location.replace('login.html');
+        }
+    </script>
+
+    <style>
+        /* ================= Canlı & Dokunsal Tasarım Sistemi ================= */
+        :root {
+            --bg: #f5f7fb;
+            --surface: #ffffff;
+            --surface-2: #eef2f7;
+            --border: #e2e8f0;
+            --ink: #111827;
+            --muted: #64748b;
+
+            --green: #16a34a;
+            --green-dark: #15803d;
+            --green-bg: #dcfce7;
+
+            --coral: #ff5a5f;
+            --coral-dark: #e03e44;
+            --coral-bg: #ffe4e6;
+
+            --sky: #0ea5e9;
+            --sky-dark: #0284c7;
+            --sky-bg: #e0f2fe;
+
+            --amber: #f59e0b;
+
+            --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.06);
+            --shadow-hover: 0 16px 32px rgba(15, 23, 42, 0.11);
+        }
+
+        body.dark-theme {
+            --bg: #11161f;
+            --surface: #19212e;
+            --surface-2: #222c3d;
+            --border: #2a3548;
+            --ink: #f8fafc;
+            --muted: #94a3b8;
+
+            --green: #22c55e;
+            --green-dark: #16a34a;
+            --green-bg: rgba(34, 197, 94, 0.16);
+
+            --coral: #ff6b70;
+            --coral-dark: #e11d48;
+            --coral-bg: rgba(255, 107, 112, 0.16);
+
+            --sky: #38bdf8;
+            --sky-dark: #0284c7;
+            --sky-bg: rgba(56, 189, 248, 0.16);
+
+            --amber: #fbbf24;
+
+            --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.28);
+            --shadow-hover: 0 18px 36px rgba(0, 0, 0, 0.42);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            min-height: 100dvh;
+            background: var(--bg);
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 16px 60px;
+            overflow-x: hidden;
+            transition: background 0.25s ease, color 0.25s ease;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ================= Simetrik Sabit Nokta Izgarası ================= */
+        #dot-grid-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ================= Ana Konteyner ================= */
+        .container {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ================= Üst Bar ================= */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .btn-back-text {
+            height: 42px;
+            padding: 0 14px;
+            border-radius: 13px;
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            background: var(--surface);
+            color: var(--ink);
+            font-weight: 800;
+            font-size: 13.5px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .btn-back-text:hover {
+            border-color: var(--coral);
+            color: var(--coral);
+            transform: translateY(-2px);
+        }
+
+        .btn-back-text:active { transform: translateY(1px); border-bottom-width: 2px; }
+
+        .header-center { display: flex; align-items: center; gap: 9px; }
+        .header-center h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+
+        .count-pill {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: var(--coral-bg);
+            color: var(--coral);
+        }
+
+        .theme-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            background: var(--surface);
+            color: var(--ink);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .theme-btn:hover { border-color: var(--amber); color: var(--amber); transform: translateY(-2px); }
+        .theme-btn:active { transform: translateY(1px); border-bottom-width: 2px; }
+
+        /* ================= Paylaşım Kutusu ================= */
+        .share-box {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-bottom: 5px solid var(--coral);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .share-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+
+        .avatar {
+            width: 46px;
+            height: 46px;
+            background: var(--coral-bg);
+            border-radius: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            overflow: hidden;
+            border: 2px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .share-header h3 { font-size: 16.5px; font-weight: 800; color: var(--ink); }
+        .share-header span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+        .share-inputs { display: flex; flex-direction: column; gap: 11px; }
+
+        .share-box select {
+            width: 100%;
+            padding: 13px 40px 13px 15px;
+            border: 2px solid var(--border);
+            border-radius: 13px;
+            background-color: var(--surface-2);
+            color: var(--ink);
+            outline: none;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 16px;
+            transition: border-color 0.2s ease;
+        }
+
+        .share-box textarea {
+            width: 100%;
+            padding: 14px 15px;
+            border: 2px solid var(--border);
+            border-radius: 13px;
+            resize: vertical;
+            min-height: 92px;
+            font-size: 14px;
+            outline: none;
+            background: var(--surface-2);
+            color: var(--ink);
+            font-weight: 500;
+            line-height: 1.55;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .share-box textarea::placeholder { color: var(--muted); }
+        .share-box select:focus, .share-box textarea:focus { border-color: var(--coral); background-color: var(--surface); }
+
+        .no-route-hint {
+            display: none;
+            font-size: 12.5px;
+            color: var(--muted);
+            font-weight: 600;
+            background: var(--surface-2);
+            border: 2px dashed var(--border);
+            padding: 10px 13px;
+            border-radius: 12px;
+        }
+
+        .no-route-hint a { color: var(--green); font-weight: 800; text-decoration: none; }
+        .no-route-hint a:hover { text-decoration: underline; }
+
+        .share-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 14px;
+            gap: 12px;
+        }
+
+        .char-count { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+        .btn-post {
+            background: var(--green);
+            color: #fff;
+            border: none;
+            padding: 11px 24px;
+            border-radius: 13px;
+            font-weight: 800;
+            font-size: 13.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 4px 0 var(--green-dark);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+        }
+
+        .btn-post:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        .btn-post:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--green-dark); }
+
+        /* ================= Filtre & Arama ================= */
+        .feed-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tabs {
+            display: inline-flex;
+            gap: 6px;
+            padding: 5px;
+            border-radius: 14px;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+        }
+
+        .filter-tab {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 7px 14px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-tab.active { background: var(--coral); color: #fff; }
+
+        .feed-search { flex: 1; min-width: 200px; position: relative; display: flex; align-items: center; }
+
+        .feed-search svg { position: absolute; left: 13px; color: var(--muted); pointer-events: none; }
+
+        .feed-search input {
+            width: 100%;
+            padding: 11px 14px 11px 38px;
+            border-radius: 14px;
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            background: var(--surface);
+            color: var(--ink);
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .feed-search input::placeholder { color: var(--muted); font-weight: 500; }
+        .feed-search input:focus { border-color: var(--coral); }
+
+        /* ================= Gönderi Kartları ================= */
+        .feed { display: flex; flex-direction: column; gap: 20px; }
+
+        .post-card {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-bottom-width: 5px;
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: var(--shadow-card);
+            transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.22s ease;
+        }
+
+        .post-card:hover { transform: translateY(-3px); border-color: var(--coral); box-shadow: var(--shadow-hover); }
+
+        .post-header { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; }
+
+        .author-info { flex: 1; min-width: 0; }
+        .author-info h4 { font-size: 15.5px; font-weight: 800; color: var(--ink); }
+        .author-info span { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+        .btn-delete-post {
+            background: var(--coral-bg);
+            color: var(--coral);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            cursor: pointer;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            flex-shrink: 0;
+        }
+
+        .btn-delete-post:hover { background: var(--coral); color: #fff; transform: scale(1.08); }
+
+        /* Rota Şeridi */
+        .route-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 15px;
+            border-radius: 14px;
+            background: var(--green-bg);
+            border: 2px solid var(--green);
+            margin-bottom: 14px;
+        }
+
+        .route-cities { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 800; color: var(--ink); }
+        .route-meta-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+        .mini-pill {
+            font-size: 11.5px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 99px;
+            background: var(--surface);
+            color: var(--ink);
+            border: 1.5px solid var(--border);
+        }
+
+        .post-text {
+            font-size: 14.5px;
+            line-height: 1.6;
+            color: var(--ink);
+            font-weight: 500;
+            margin-bottom: 16px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .post-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+
+        .btn-like {
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            background: var(--surface-2);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .btn-like:hover, .btn-like.liked {
+            border-color: var(--coral);
+            color: var(--coral);
+            background: var(--coral-bg);
+            transform: translateY(-2px);
+        }
+
+        .comment-count-pill {
+            padding: 10px 13px;
+            border-radius: 12px;
+            background: var(--surface-2);
+            border: 2px solid var(--border);
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-view-map {
+            flex: 1;
+            min-width: 190px;
+            background: var(--sky);
+            color: #fff;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 13.5px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: 0 4px 0 var(--sky-dark);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+        }
+
+        .btn-view-map:hover { transform: translateY(-2px); filter: brightness(1.06); }
+        .btn-view-map:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sky-dark); }
+
+        /* ================= Yorumlar ================= */
+        .comments-section {
+            border-top: 2px solid var(--border);
+            padding-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .comment { display: flex; gap: 10px; align-items: flex-start; }
+
+        .comment-avatar {
+            width: 34px;
+            height: 34px;
+            background: var(--surface-2);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 15px;
+            flex-shrink: 0;
+            overflow: hidden;
+            border: 2px solid var(--border);
+        }
+
+        .comment-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .comment-body {
+            background: var(--surface-2);
+            padding: 10px 14px;
+            border-radius: 6px 15px 15px 15px;
+            flex: 1;
+            border: 1.5px solid var(--border);
+        }
+
+        .comment-author { font-size: 12.5px; font-weight: 800; color: var(--ink); margin-bottom: 3px; }
+        .comment-text { font-size: 13.5px; color: var(--muted); font-weight: 500; line-height: 1.48; word-break: break-word; }
+
+        .add-comment { display: flex; align-items: center; position: relative; margin-top: 4px; }
+
+        .add-comment input {
+            width: 100%;
+            padding: 12px 48px 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            outline: none;
+            font-size: 13.5px;
+            font-weight: 600;
+            background: var(--surface-2);
+            color: var(--ink);
+        }
+
+        .add-comment input::placeholder { color: var(--muted); font-weight: 500; }
+        .add-comment input:focus { border-color: var(--coral); background: var(--surface); }
+
+        .btn-send-comment {
+            position: absolute;
+            right: 6px;
+            background: var(--coral);
+            color: #fff;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 3px 0 var(--coral-dark);
+            transition: transform 0.16s ease, filter 0.16s ease;
+        }
+
+        .btn-send-comment:hover { transform: scale(1.06); filter: brightness(1.06); }
+
+        /* ================= Boş Durum & Sayfalama ================= */
+        .empty-state {
+            text-align: center;
+            padding: 60px 24px;
+            background: var(--surface);
+            border-radius: 24px;
+            border: 2px solid var(--border);
+            border-bottom: 5px solid var(--coral);
+            box-shadow: var(--shadow-card);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .empty-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 18px;
+            background: var(--coral-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            margin-bottom: 4px;
+        }
+
+        .empty-state h3 { color: var(--ink); font-size: 19px; font-weight: 800; }
+        .empty-state p { color: var(--muted); font-size: 13.5px; max-width: 340px; line-height: 1.5; font-weight: 500; }
+
+        .pagination { display: none; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; }
+
+        .btn-page {
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            padding: 10px 18px;
+            border-radius: 13px;
+            font-weight: 800;
+            font-size: 13px;
+            color: var(--ink);
+            cursor: pointer;
+        }
+
+        .btn-page:hover:not(:disabled) { border-color: var(--coral); color: var(--coral); transform: translateY(-2px); }
+        .btn-page:disabled { opacity: 0.42; cursor: not-allowed; }
+        .page-info { font-size: 13.5px; font-weight: 800; color: var(--muted); }
+
+        /* ================= Özel Modal ================= */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 22, 31, 0.60);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+            padding: 16px;
+        }
+
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+
+        .modal-card {
+            background: var(--surface);
+            width: 100%;
+            max-width: 360px;
+            border-radius: 22px;
+            padding: 26px 22px 22px;
+            text-align: center;
+            box-shadow: var(--shadow-hover);
+            border: 2px solid var(--border);
+            border-bottom-width: 5px;
+            transform: scale(0.92);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-overlay.active .modal-card { transform: scale(1); }
+
+        .modal-icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 12px;
+            border-radius: 16px;
+            background: var(--coral-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+
+        .modal-card h3 { color: var(--ink); font-size: 19px; font-weight: 800; margin-bottom: 8px; }
+        .modal-card p { color: var(--muted); font-size: 13.5px; margin-bottom: 20px; line-height: 1.5; font-weight: 500; }
+
+        .modal-buttons { display: flex; gap: 10px; }
+
+        .btn-cancel, .btn-confirm {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 13.5px;
+            cursor: pointer;
+        }
+
+        .btn-cancel {
+            background: var(--surface-2);
+            border: 2px solid var(--border);
+            border-bottom-width: 4px;
+            color: var(--muted);
+            display: none;
+        }
+
+        .btn-confirm { border: none; color: #fff; }
+        .btn-confirm.blue { background: var(--sky); box-shadow: 0 4px 0 var(--sky-dark); }
+        .btn-confirm.red { background: var(--coral); box-shadow: 0 4px 0 var(--coral-dark); }
+        .btn-confirm:hover { filter: brightness(1.06); }
+
+        @media (max-width: 540px) {
+            .share-box, .post-card { padding: 18px 16px; }
+            .btn-view-map { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        if (localStorage.getItem('gezgin_theme') === 'dark') {
+            document.body.classList.add('dark-theme');
+        }
+    </script>
+
+    <!-- Simetrik Sabit Nokta Izgarası -->
+    <canvas id="dot-grid-canvas" aria-hidden="true"></canvas>
+
+    <!-- Özel Modal -->
+    <div id="custom-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <div class="modal-icon" id="modal-icon">ℹ️</div>
+            <h3 id="modal-title">Bilgi</h3>
+            <p id="modal-desc"></p>
+            <div class="modal-buttons">
+                <button type="button" class="btn-cancel" id="modal-btn-cancel">İptal</button>
+                <button type="button" class="btn-confirm blue" id="modal-btn-confirm">Tamam</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <header class="page-header">
+            <a href="anaekran.html" class="btn-back-text">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Geri
+            </a>
+
+            <div class="header-center">
+                <h2>Topluluk Keşfet</h2>
+                <span class="count-pill" id="post-count-pill">0</span>
+            </div>
+
+            <button id="btn-theme-toggle" class="theme-btn" title="Tema Değiştir" aria-label="Tema Değiştir">
+                <svg id="theme-icon" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Yeni Paylaşım Kutusu -->
+        <section class="share-box">
+            <div class="share-header">
+                <div class="avatar" id="share-avatar-display">👤</div>
+                <div>
+                    <h3>Yeni Deneyim Paylaş</h3>
+                    <span>Kayıtlı bir rotanı seç ve diğer gezginlere ilham ver.</span>
+                </div>
+            </div>
+
+            <div class="share-inputs">
+                <select id="route-select">
+                    <option value="">Kayıtlı rotalarından birini seç </option>
+                </select>
+
+                <div class="no-route-hint" id="no-route-hint">
+                    Henüz kayıtlı bir rotan yok. <a href="index.html">Haritadan rota oluşturup kaydet →</a>
+                </div>
+
+                <textarea id="post-text" maxlength="400" placeholder="Bu rota hakkında diğer gezginlere ne tavsiye edersin? Hangi duraklar favorindi?"></textarea>
+            </div>
+
+            <div class="share-footer">
+                <span class="char-count" id="char-count">0 / 400</span>
+                <button type="button" class="btn-post" id="btn-post">
+                    Paylaş
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Filtre & Arama -->
+        <div class="feed-toolbar">
+            <div class="filter-tabs" id="filter-tabs">
+                <button type="button" class="filter-tab active" data-tab="all">Tüm Paylaşımlar</button>
+                <button type="button" class="filter-tab" data-tab="mine">Benimkiler</button>
+            </div>
+
+            <div class="feed-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="feed-search-input" placeholder="Şehir, gezgin veya deneyim ara..." autocomplete="off">
+            </div>
+        </div>
+
+        <main id="feed" class="feed"></main>
+
+        <nav id="pagination-controls" class="pagination" aria-label="Sayfalama">
+            <button type="button" id="btn-prev" class="btn-page">← Önceki</button>
+            <span id="page-info" class="page-info">Sayfa 1 / 1</span>
+            <button type="button" id="btn-next" class="btn-page">Sonraki →</button>
+        </nav>
+    </div>
+
+    <script>
+        const $ = (id) => document.getElementById(id);
+        const SAYFA_BASI_GONDERI = 5;
+        let suAnkiSayfa = 1;
+        let aktifSekme = 'all';
+        let aramaMetni = '';
+
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+        function guvenliVeriCek(key, defaultData) {
+            try { return localStorage.getItem(key) ? JSON.parse(localStorage.getItem(key)) : defaultData; }
+            catch { return defaultData; }
+        }
+
+        function safeAvatarHTML(veri) {
+            if (veri && typeof veri === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(veri)) {
+                return `<img src="${esc(veri)}" alt="Avatar" draggable="false">`;
+            }
+            return esc(veri || '👤');
+        }
+
+        const aktifKullanici = guvenliVeriCek('gezgin_kullanici', { isim: 'Gezgin', avatar: '👤' });
+        if (!aktifKullanici.id) {
+            aktifKullanici.id = 'usr_' + Date.now();
+            localStorage.setItem('gezgin_kullanici', JSON.stringify(aktifKullanici));
+        }
+
+        /* ================= Tema ================= */
+        function syncTheme() {
+            const isDark = localStorage.getItem('gezgin_theme') === 'dark';
+            document.body.classList.toggle('dark-theme', isDark);
+            $('theme-icon').innerHTML = isDark
+                ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+                : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        }
+
+        $('btn-theme-toggle').addEventListener('click', () => {
+            const nextDark = !document.body.classList.contains('dark-theme');
+            localStorage.setItem('gezgin_theme', nextDark ? 'dark' : 'light');
+            syncTheme();
+        });
+        window.addEventListener('pageshow', syncTheme);
+
+        /* ================= Modal ================= */
+        function kapatModal() { $('custom-modal').classList.remove('active'); }
+
+        function ozelModalGoster(ayarlar) {
+            $('modal-icon').textContent = ayarlar.icon || 'ℹ️';
+            $('modal-title').textContent = ayarlar.title || 'Bilgi';
+            $('modal-desc').textContent = ayarlar.desc || '';
+
+            const btnCancel = $('modal-btn-cancel');
+            const btnConfirm = $('modal-btn-confirm');
+
+            if (ayarlar.tip === 'confirm') {
+                btnCancel.style.display = 'block';
+                btnConfirm.textContent = ayarlar.confirmText || 'Tamam';
+                btnConfirm.className = 'btn-confirm ' + (ayarlar.btnRenk || 'blue');
+                btnConfirm.onclick = () => { kapatModal(); if (ayarlar.onConfirm) ayarlar.onConfirm(); };
+            } else {
+                btnCancel.style.display = 'none';
+                btnConfirm.textContent = ayarlar.confirmText || 'Tamam';
+                btnConfirm.className = 'btn-confirm blue';
+                btnConfirm.onclick = kapatModal;
+            }
+            $('custom-modal').classList.add('active');
+        }
+
+        $('modal-btn-cancel').addEventListener('click', kapatModal);
+        $('custom-modal').addEventListener('click', (e) => { if (e.target === $('custom-modal')) kapatModal(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') kapatModal(); });
+
+        /* ================= Rotalar & Akış ================= */
+        function rotalariCek() {
+            const select = $('route-select');
+            const rotalar = guvenliVeriCek('gezgin_kayitli_rotalar', []);
+            if (!rotalar.length) { $('no-route-hint').style.display = 'block'; return; }
+
+            [...rotalar].reverse().forEach((rota) => {
+                const opt = document.createElement('option');
+                opt.value = JSON.stringify(rota);
+                opt.textContent = `🗺️ ${rota.baslangic || '?'} → ${rota.bitis || '?'} (${rota.tarih || ''})`;
+                select.appendChild(opt);
+            });
+        }
+
+        $('post-text').addEventListener('input', (e) => { $('char-count').textContent = `${e.target.value.length} / 400`; });
+
+        function sayfaDegistir(yon) {
+            suAnkiSayfa += yon;
+            gonderileriYukle();
+            document.querySelector('.feed-toolbar').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        $('btn-prev').addEventListener('click', () => sayfaDegistir(-1));
+        $('btn-next').addEventListener('click', () => sayfaDegistir(1));
+
+        document.querySelectorAll('.filter-tab').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                aktifSekme = tab.dataset.tab;
+                document.querySelectorAll('.filter-tab').forEach((t) => t.classList.toggle('active', t === tab));
+                suAnkiSayfa = 1;
+                gonderileriYukle();
+            });
+        });
+
+        $('feed-search-input').addEventListener('input', (e) => {
+            aramaMetni = e.target.value.trim().toLocaleLowerCase('tr-TR');
+            suAnkiSayfa = 1;
+            gonderileriYukle();
+        });
+
+        function gonderileriYukle() {
+            const feedContainer = $('feed');
+            const paginationControls = $('pagination-controls');
+            const tumGonderiler = guvenliVeriCek('gezgin_kesfet_gonderiler', []);
+
+            $('post-count-pill').textContent = Array.isArray(tumGonderiler) ? tumGonderiler.length : 0;
+
+            if (!Array.isArray(tumGonderiler) || tumGonderiler.length === 0) {
+                feedContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🌍</div>
+                        <h3>Keşfet şu an sessiz</h3>
+                        <p>Henüz kimse bir rota paylaşmamış. İlk yolculuk deneyimini paylaşan sen ol!</p>
+                    </div>
+                `;
+                paginationControls.style.display = 'none';
+                return;
+            }
+
+            let gonderiler = [...tumGonderiler].sort((a, b) => b.id - a.id);
+            if (aktifSekme === 'mine') gonderiler = gonderiler.filter((g) => g.yazarId === aktifKullanici.id);
+            if (aramaMetni) {
+                gonderiler = gonderiler.filter((g) => [g.yazar, g.baslangic, g.bitis, g.not].join(' ').toLocaleLowerCase('tr-TR').includes(aramaMetni));
+            }
+
+            if (gonderiler.length === 0) {
+                feedContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <h3>Sonuç bulunamadı</h3>
+                        <p>Seçtiğin filtre veya arama kriteriyle eşleşen paylaşım yok.</p>
+                    </div>
+                `;
+                paginationControls.style.display = 'none';
+                return;
+            }
+
+            const toplamSayfa = Math.ceil(gonderiler.length / SAYFA_BASI_GONDERI);
+            suAnkiSayfa = Math.min(Math.max(suAnkiSayfa, 1), toplamSayfa);
+            const gosterilecek = gonderiler.slice((suAnkiSayfa - 1) * SAYFA_BASI_GONDERI, suAnkiSayfa * SAYFA_BASI_GONDERI);
+
+            feedContainer.innerHTML = '';
+
+            gosterilecek.forEach((gonderi) => {
+                const card = document.createElement('article');
+                card.className = 'post-card';
+
+                const begenenler = Array.isArray(gonderi.begenenler) ? gonderi.begenenler : [];
+                const begendim = begenenler.includes(aktifKullanici.id);
+                const yorumlar = Array.isArray(gonderi.yorumlar) ? gonderi.yorumlar : [];
+                const stopsCount = Array.isArray(gonderi.rotaData?.addedStops) ? gonderi.rotaData.addedStops.length : 0;
+                const cleanDist = (gonderi.rotaData?.mesafe || '').replace('Toplam Mesafe:', '').trim();
+
+                const yorumlarHTML = yorumlar.map((y) => `
+                    <div class="comment">
+                        <div class="comment-avatar">${safeAvatarHTML(y.avatar)}</div>
+                        <div class="comment-body">
+                            <div class="comment-author">${esc(y.yazar || 'Gezgin')}</div>
+                            <div class="comment-text">${esc(y.metin || '')}</div>
+                        </div>
+                    </div>
+                `).join('');
+
+                const silButonuHTML = (gonderi.yazarId && aktifKullanici.id && gonderi.yazarId === aktifKullanici.id)
+                    ? `<button type="button" class="btn-delete-post" title="Gönderiyi Sil" data-action="delete" data-id="${gonderi.id}">
+                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                               <polyline points="3 6 5 6 21 6"></polyline>
+                               <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                           </svg>
+                       </button>`
+                    : '';
+
+                card.innerHTML = `
+                    <div class="post-header">
+                        <div class="avatar">${safeAvatarHTML(gonderi.avatar)}</div>
+                        <div class="author-info">
+                            <h4>${esc(gonderi.yazar || 'Gezgin')}</h4>
+                            <span>${esc(gonderi.tarih || '')}</span>
+                        </div>
+                        ${silButonuHTML}
+                    </div>
+
+                    <div class="route-banner">
+                        <div class="route-cities">📍 ${esc(gonderi.baslangic || '?')} → ${esc(gonderi.bitis || '?')}</div>
+                        <div class="route-meta-pills">
+                            ${cleanDist ? `<span class="mini-pill">🛣️ ${esc(cleanDist)}</span>` : ''}
+                            ${stopsCount ? `<span class="mini-pill">★ ${stopsCount} durak</span>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="post-text">${esc(gonderi.not || '')}</div>
+
+                    <div class="post-actions">
+                        <button type="button" class="btn-like ${begendim ? 'liked' : ''}" data-action="like" data-id="${gonderi.id}">
+                            ${begendim ? '❤️' : '🤍'} <span>${begenenler.length}</span>
+                        </button>
+                        <span class="comment-count-pill">💬 ${yorumlar.length}</span>
+                        <button type="button" class="btn-view-map" data-action="map" data-id="${gonderi.id}">
+                            🗺️ Bu Rotayı Haritada İncele
+                        </button>
+                    </div>
+
+                    <div class="comments-section">
+                        ${yorumlarHTML}
+                        <div class="add-comment">
+                            <input type="text" id="yorum-input-${gonderi.id}" data-comment-input="${gonderi.id}" placeholder="Bu rotaya yorum yap..." maxlength="280">
+                            <button type="button" class="btn-send-comment" data-action="comment" data-id="${gonderi.id}" title="Yorumu Gönder">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                feedContainer.appendChild(card);
+            });
+
+            if (toplamSayfa > 1) {
+                paginationControls.style.display = 'flex';
+                $('page-info').textContent = `Sayfa ${suAnkiSayfa} / ${toplamSayfa}`;
+                $('btn-prev').disabled = suAnkiSayfa === 1;
+                $('btn-next').disabled = suAnkiSayfa === toplamSayfa;
+            } else {
+                paginationControls.style.display = 'none';
+            }
+        }
+
+        $('btn-post').addEventListener('click', () => {
+            const secilenRota = $('route-select').value;
+            const metin = $('post-text').value.trim();
+
+            if (!secilenRota) { ozelModalGoster({ tip: 'alert', icon: '📍', title: 'Rota Seçilmedi', desc: 'Paylaşmak için kayıtlı rotalarından birini seçmelisin.' }); return; }
+            if (!metin) { ozelModalGoster({ tip: 'alert', icon: '✍️', title: 'Not Eksik', desc: 'Diğer gezginler için kısa bir tavsiye veya deneyim notu yaz.' }); return; }
+
+            const rotaVeri = JSON.parse(secilenRota);
+            const gonderiler = guvenliVeriCek('gezgin_kesfet_gonderiler', []);
+            const now = new Date();
+            const tarihStr = now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+            gonderiler.push({
+                id: Date.now(), yazar: aktifKullanici.isim, yazarId: aktifKullanici.id,
+                avatar: aktifKullanici.avatar, baslangic: rotaVeri.baslangic, bitis: rotaVeri.bitis,
+                not: metin, tarih: tarihStr, begenenler: [], yorumlar: [], rotaData: rotaVeri
+            });
+
+            localStorage.setItem('gezgin_kesfet_gonderiler', JSON.stringify(gonderiler));
+            $('post-text').value = '';
+            $('route-select').value = '';
+            $('char-count').textContent = '0 / 400';
+            suAnkiSayfa = 1;
+            gonderileriYukle();
+        });
+
+        $('feed').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const id = Number(btn.dataset.id);
+            const action = btn.dataset.action;
+
+            if (action === 'delete') {
+                ozelModalGoster({
+                    tip: 'confirm', icon: '🗑️', title: 'Gönderiyi Sil',
+                    desc: 'Bu paylaşımını Keşfet ekranından silmek istediğine emin misin? (Kayıtlı rotaların etkilenmez.)',
+                    confirmText: 'Evet, Sil', btnRenk: 'red',
+                    onConfirm: () => {
+                        const gonderiler = guvenliVeriCek('gezgin_kesfet_gonderiler', []).filter((g) => g.id !== id);
+                        localStorage.setItem('gezgin_kesfet_gonderiler', JSON.stringify(gonderiler));
+                        gonderileriYukle();
+                    }
+                });
+            } else if (action === 'like') {
+                const gonderiler = guvenliVeriCek('gezgin_kesfet_gonderiler', []);
+                const gonderi = gonderiler.find((g) => g.id === id);
+                if (!gonderi) return;
+                if (!Array.isArray(gonderi.begenenler)) gonderi.begenenler = [];
+                const idx = gonderi.begenenler.indexOf(aktifKullanici.id);
+                if (idx === -1) gonderi.begenenler.push(aktifKullanici.id);
+                else gonderi.begenenler.splice(idx, 1);
+                localStorage.setItem('gezgin_kesfet_gonderiler', JSON.stringify(gonderiler));
+                gonderileriYukle();
+            } else if (action === 'map') {
+                const gonderi = guvenliVeriCek('gezgin_kesfet_gonderiler', []).find((g) => g.id === id);
+                if (gonderi && gonderi.rotaData) {
+                    localStorage.setItem('gezgin_load_shared_route', JSON.stringify(gonderi.rotaData));
+                    window.location.href = 'index.html';
+                } else {
+                    ozelModalGoster({ tip: 'alert', icon: '⚠️', title: 'Hata', desc: 'Bu gönderiye ait harita detayı bulunamadı.' });
+                }
+            } else if (action === 'comment') {
+                yorumYap(id);
+            }
+        });
+
+        $('feed').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.dataset.commentInput) {
+                yorumYap(Number(e.target.dataset.commentInput));
+            }
+        });
+
+        function yorumYap(gonderiId) {
+            const input = $(`yorum-input-${gonderiId}`);
+            if (!input) return;
+            const yorumMetni = input.value.trim();
+            if (!yorumMetni) return;
+
+            const gonderiler = guvenliVeriCek('gezgin_kesfet_gonderiler', []);
+            const gonderi = gonderiler.find((g) => g.id === gonderiId);
+            if (!gonderi) return;
+
+            if (!Array.isArray(gonderi.yorumlar)) gonderi.yorumlar = [];
+            gonderi.yorumlar.push({ yazar: aktifKullanici.isim, avatar: aktifKullanici.avatar, metin: yorumMetni });
+            localStorage.setItem('gezgin_kesfet_gonderiler', JSON.stringify(gonderiler));
+            gonderileriYukle();
+        }
+
+        /* ================= Simetrik Sabit Nokta Izgarası ================= */
+        (function initDotGrid() {
+            const canvas = $('dot-grid-canvas');
+            const ctx = canvas.getContext('2d');
+            const SPACING = 36, BASE_RADIUS = 1.35, MAX_GROWTH = 2.15, HOVER_RADIUS = 110, LERP = 0.14;
+            let width = 0, height = 0, dots = [];
+            const mouse = { x: -9999, y: -9999, active: false };
+
+            function buildGrid() {
+                dots = [];
+                const cols = Math.floor(width / SPACING);
+                const rows = Math.floor(height / SPACING);
+                const ox = (width - cols * SPACING) / 2;
+                const oy = (height - rows * SPACING) / 2;
+                for (let r = 0; r <= rows; r++) {
+                    for (let c = 0; c <= cols; c++) {
+                        dots.push({ x: ox + c * SPACING, y: oy + r * SPACING, hover: 0 });
+                    }
+                }
+            }
+
+            function resize() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                buildGrid();
+            }
+
+            const resetMouse = () => { mouse.active = false; mouse.x = -9999; mouse.y = -9999; };
+            window.addEventListener('resize', resize);
+            window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
+            window.addEventListener('mouseout', (e) => { if (!e.relatedTarget) resetMouse(); });
+            window.addEventListener('blur', resetMouse);
+
+            function render() {
+                ctx.clearRect(0, 0, width, height);
+                const isDark = document.body.classList.contains('dark-theme');
+                for (let i = 0; i < dots.length; i++) {
+                    const d = dots[i];
+                    let target = 0;
+                    if (mouse.active) {
+                        const dist = Math.hypot(d.x - mouse.x, d.y - mouse.y);
+                        if (dist < HOVER_RADIUS) target = 1 - dist / HOVER_RADIUS;
+                    }
+                    d.hover += (target - d.hover) * LERP;
+                    if (d.hover < 0.001) d.hover = 0;
+
+                    const r = BASE_RADIUS + d.hover * MAX_GROWTH;
+                    const a = isDark ? 0.15 + d.hover * 0.78 : 0.13 + d.hover * 0.45;
+
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+                    if (d.hover > 0.01) {
+                        ctx.shadowBlur = 12 * d.hover;
+                        ctx.shadowColor = isDark ? 'rgba(255, 255, 255, 0.9)' : 'rgba(255, 90, 95, 0.45)';
+                    } else {
+                        ctx.shadowBlur = 0;
+                    }
+                    ctx.fillStyle = isDark ? `rgba(255, 255, 255, ${a.toFixed(3)})` : `rgba(17, 24, 39, ${a.toFixed(3)})`;
+                    ctx.fill();
+                }
+                ctx.shadowBlur = 0;
+                requestAnimationFrame(render);
+            }
+
+            resize();
+            requestAnimationFrame(render);
+        })();
+
+        syncTheme();
+        $('share-avatar-display').innerHTML = safeAvatarHTML(aktifKullanici.avatar);
+        rotalariCek();
+        gonderileriYukle();
+    </script>
+</body>
+</html>
